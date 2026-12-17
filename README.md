@@ -3,7 +3,7 @@
 Ethiopian and Eritrean community marketplace — **Your community, closer.**
 
 ## What is implemented
-- 20 categories, state and city filtering across all 50 states and DC, 15 sourced restaurant locations, 4 catering service entries, and 4 event planning agencies. Data coverage is incomplete; samples are labeled.
+- 20 categories, state and city filtering across all 50 states and DC, 15 sourced restaurant locations, 4 catering service entries, and 4 event planning agencies. Data coverage is incomplete; fictional examples are excluded from marketplace results.
 - Local drafts, full-text browsing, and local saved listings.
 - Dedicated HabeshaLoop Supabase cloud project, separate from HibreOne. Cloud ads use moderated approval; private messages are participant-only; profiles and cloud bookmarks are owner-only.
 - Email/password sign-up, sign-in, password recovery, profile management, optional listing photo upload, public ad submission, moderation, business verification requests, reports, private inbox.
@@ -29,7 +29,7 @@ Open http://localhost:8000. An HTTPS public host is required for the real authen
 ## Security and remaining validation
 - Ten public tables have RLS enabled; schema was applied to the new project. The rollback-only database authorization tests in supabase/rls-checks.sql passed against the isolated project (no test data retained). The security advisor had no alerts at the time of the check. This is not an independent security audit.
 - Frontend HTML/JavaScript syntax and element references were checked. Browser end-to-end sign-in, storage and payment tests have not been completed; production deployment is not verified.
-- Before opening public registration, establish community rules, privacy policy, prohibited ads, spam/rate controls, report response procedures, age restrictions, data deletion and retention policies; test mobile accessibility. Public listing photos are intentionally public and should not disclose private information.
+- Before opening public registration, establish community rules, privacy policy, prohibited ads, spam/rate controls, report response procedures, age restrictions, data deletion and retention policies; test mobile accessibility. Listing photos use a private bucket and short-lived signed URLs; guests can only access photos for approved ads. Owners and moderators can inspect pending photos. Do not upload private information.
 - The Stripe functions are fail-closed without settings. Current entitlement tables are intended only for sandbox development. Do not reuse them as-is for live monetization.
 
 ## Files
@@ -38,7 +38,18 @@ Open http://localhost:8000. An HTTPS public host is required for the real authen
 - cloud.js: authenticated marketplace functionality
 - supabase/schema.sql: initial cloud schema and policies (new projects only; already applied to HabeshaLoop)
 - supabase/rls-checks.sql: rollback-only authorization smoke tests
+- supabase/prelaunch-hardening.sql: applied photo access policies and indexes; use only for provisioning/recovery
+- supabase/prelaunch-rls-checks.sql: approved and unapproved image access, and two-way message isolation regression tests
+- supabase/functions/hl-delete-account/index.ts: authenticated, explicitly confirmed account deletion
 - supabase/functions/hl-checkout/index.ts: test-only Checkout creation
 - supabase/functions/hl-webhook/index.ts: signed, test-only webhook fulfillment
 
-Independent original project and brand; business records cite public business-owned sources. Fictional examples are never presented as real advertisers.
+Independent original project and brand; business records cite public business-owned sources. Fictional examples are excluded from marketplace results.
+
+
+## Pre-release test update — December 17, 2026
+- PASS: new account/privacy UI and removal of fictional listings implemented in source; JavaScript syntax and expected feature references checked. This is not a fresh browser test.
+- PASS: six previously unindexed foreign-key constraints now have indexes; no database security advisor findings. Two overlapping-policy performance warnings remain, and unused-index informational notices are expected in a low-traffic test environment.
+- PASS: rollback-only SQL regression tests confirm pending images are hidden from guests and buyers, owners can view their pending photos, approved images are visible to guests, and buyers and sellers can exchange messages while unrelated users cannot read them. No persistent QA accounts or records were created by these tests.
+- IMPLEMENTED: account deletion endpoint verifies the bearer token and explicit confirmation; deletes owned images and the requesting account. Real endpoint/account deletion and live device tests remain unverified. The UI also has a separate local-data removal action.
+- BLOCKED: actual email signup/verification and reset, Google OAuth, signed-image HTTP upload/download, authenticated browser messaging, real deletion endpoint, Stripe sandbox payment/refund lifecycle, browser/device QA, and updated private preview deployment. A working execution environment, test inbox and owner-managed secrets are required. Do not publish the app or enable payments yet.
