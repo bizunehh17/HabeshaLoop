@@ -1,0 +1,28 @@
+begin;
+insert into auth.users(id,email) values('99999999-9999-4999-8999-999999999991','hl-rls-seller@example.invalid'),('99999999-9999-4999-8999-999999999992','hl-rls-buyer@example.invalid'),('99999999-9999-4999-8999-999999999993','hl-rls-admin@example.invalid');
+insert into public.hl_admins(user_id) values('99999999-9999-4999-8999-999999999993');
+insert into public.hl_listings(id,owner_id,title,category,state,city,description) values('88888888-8888-4888-8888-888888888881','99999999-9999-4999-8999-999999999991','RLS test listing','Services','MD','Frederick','temporary test');
+set local role anon;
+do $$ begin if exists(select 1 from public.hl_listings where id='88888888-8888-4888-8888-888888888881') then raise exception 'unapproved listing leaked';end if;end $$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999992',true);
+do $$ begin
+if exists(select 1 from public.hl_listings where id='88888888-8888-4888-8888-888888888881') then raise exception 'unapproved listing leaked to buyer';end if;
+begin insert into public.hl_reviews(listing_id,status) values('88888888-8888-4888-8888-888888888881','approved');raise exception 'buyer could approve';exception when insufficient_privilege then null;end;end $$;
+select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999993',true);
+insert into public.hl_reviews(listing_id,status) values('88888888-8888-4888-8888-888888888881','approved');
+reset role;
+set local role anon;
+do $$ begin if not exists(select 1 from public.hl_listings where id='88888888-8888-4888-8888-888888888881') then raise exception 'approved listing unavailable';end if;end $$;
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999992',true);
+insert into public.hl_conversations(listing_id,seller_id) values('88888888-8888-4888-8888-888888888881','99999999-9999-4999-8999-999999999991');
+insert into public.hl_messages(conversation_id,body) select id,'temporary test' from public.hl_conversations where listing_id='88888888-8888-4888-8888-888888888881';
+do $$ begin if not exists(select 1 from public.hl_messages where body='temporary test') then raise exception 'participant cannot view';end if;end $$;
+select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999993',true);
+do $$ begin if exists(select 1 from public.hl_messages where body='temporary test') then raise exception 'private message leaked';end if;end $$;
+reset role;
+rollback;
+select 'RLS checks passed; temporary rows rolled back' as result;
