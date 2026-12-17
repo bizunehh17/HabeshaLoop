@@ -3,12 +3,15 @@
 **Your community, closer.** Ethiopian and Eritrean diaspora networking and classifieds, built as an independent project.
 
 ## Phase 1 — browser prototype
-- Browse six listing categories: rentals, services, businesses, jobs, marketplace and events.
-- Search titles/descriptions, filter by location and category, and sort listings.
+- Browse 20 listing categories including restaurants, catering, event planners, event vendors, rentals, real estate, jobs, gigs, marketplace, vehicles, businesses, home services, personal care, childcare, professional services, education, transportation and community events.
+- Browse all 50 US states and DC with dependent city filters and category quick links.
+- Search by title, description, state and city; filter sourced directory entries, fictional samples and local listings.
+- Initial directory: 15 restaurant locations across 10 states and DC, 4 catering service entries, and 4 event planning service entries. Some providers appear in more than one category. Event planners can be found by their advertised service areas.
+- Directory entries include public official website links, source-check dates, and addresses/phone numbers where available. Coverage is not exhaustive; states with no researched entries display an explicit empty state.
 - Save and unsave listings; view bookmarked results.
 - Create, inspect and remove local listings.
 - Responsive desktop and mobile interface with accessible form labels.
-- All example listings are fictional; real accounts, public posting, messaging and payments are not implemented.
+- Fictional classifieds are clearly labeled and separate from sourced business entries. Real accounts, public posting, messaging and payments are not implemented. Business availability is not independently confirmed.
 
 ## Run locally
 
@@ -32,5 +35,5 @@ In GitHub repository Settings → Pages, select Deploy from a branch, then main 
 
 ## Design
 
-Original HabeshaLoop brand, interface and fictional sample content. No third-party source code, branding, or advertiser information is copied. The project draws inspiration from the general community classifieds product category.
+Original HabeshaLoop brand, interface and fictional sample content. No third-party source code, branding or proprietary classifieds content is copied; factual directory information is sourced from public business websites. The project draws inspiration from the general community classifieds product category.
 
