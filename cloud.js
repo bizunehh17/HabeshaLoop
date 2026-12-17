@@ -4,14 +4,37 @@
  const add=(el,tag,s,cls)=>{const n=document.createElement(tag);n.textContent=s;if(cls)n.className=cls;el.append(n);return n};
  const button=(el,label,fn)=>{const b=add(el,"button",label,"btn ghost");b.type="button";b.onclick=()=>run(fn);return b};
  const run=async fn=>{try{await fn()}catch(e){status(e.message||"Request failed.");alert(e.message||"Request failed. Try again.")}};
- q("accountNav").onclick=()=>q("accountDialog").showModal();
+ let authMode="signin",authReady=false,authBusy=false,confirmationPending=false;
+ function updateAuthMode(mode,{keepNotice=false}={}){
+   authMode=mode==="signup"?"signup":"signin";const signup=authMode==="signup";
+   q("authTitle").textContent=signup?"Create your HabeshaLoop account":"Sign in to HabeshaLoop";
+   q("signinTab").setAttribute("aria-pressed",String(!signup));q("signupTab").setAttribute("aria-pressed",String(signup));
+   q("passwordLabel").textContent=signup?"Password (minimum 8 characters)":"Password";
+   q("authPassword").autocomplete=signup?"new-password":"current-password";q("authPassword").minLength=signup?8:1;
+   q("authPassword").value="";q("confirmPassword").value="";
+   q("confirmPasswordRow").hidden=!signup;q("confirmPassword").disabled=!signup;q("confirmPassword").required=signup;q("confirmPassword").minLength=8;
+   q("authSubmit").textContent=signup?"Create account":"Sign in";q("resetPassword").hidden=signup;
+   q("resendConfirmation").hidden=signup||!confirmationPending;
+   q("authSwitchText").textContent=signup?"Already have an account?":"New to HabeshaLoop?";
+   q("authSwitchBtn").textContent=signup?"Sign in":"Create an account";
+   if(!keepNotice){q("authNotice").hidden=true;q("authNotice").textContent=""}
+ }
+ function note(message){q("authNotice").textContent=message;q("authNotice").hidden=false;}
+ function updateBusy(busy){authBusy=busy;for(const id of ["authSubmit","resetPassword","resendConfirmation"]){q(id).disabled=!authReady||busy;}q("authSubmit").classList.toggle("auth-loading",busy);q("authSubmit").textContent=busy?"Please wait…":authMode==="signup"?"Create account":"Sign in";}
+ function openAuth(mode="signin"){if(!window.HLUser)updateAuthMode(mode,{keepNotice:mode==="signin"&&confirmationPending});if(!q("accountDialog").open)q("accountDialog").showModal();}
+ window.HLAuthOpen=openAuth;
+ q("accountNav").onclick=()=>openAuth("signin");q("signupNav").onclick=()=>openAuth("signup");
+ q("signinTab").onclick=()=>{if(!authBusy)updateAuthMode("signin",{keepNotice:confirmationPending})};
+ q("signupTab").onclick=()=>{if(!authBusy)updateAuthMode("signup")};
+ q("authSwitchBtn").onclick=()=>{if(!authBusy)updateAuthMode(authMode==="signup"?"signin":"signup",{keepNotice:authMode==="signup"&&confirmationPending})};
+ updateAuthMode("signin");updateBusy(false);
  if(!C.url||!C.key){status("Cloud setup is not connected. Local browsing remains available.");return;}
  try {
  const {createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm");
  const db=createClient(C.url,C.key,{auth:{storageKey:"habeshaloop-auth-v1",flowType:"pkce"}});let user=null, admin=false, activeConversation=null, generation=0;
  const unwrap=({data,error})=>{if(error)throw Error(error.message);return data};
  const root=()=>location.origin+location.pathname;
- const signed=()=>{if(!user){q("accountDialog").showModal();throw Error("Please sign in first.")}return user};
+ const signed=()=>{if(!user){openAuth("signin");throw Error("Please sign in first.")}return user};
  const clear=el=>el.replaceChildren();
  const fmtDate=d=>new Date(d).toLocaleString();
  const profile=async()=>{if(!user)return;const p=unwrap(await db.from("hl_profiles").select("display_name").eq("user_id",user.id).maybeSingle());q("profileName").value=p?.display_name||"";};
@@ -19,10 +42,16 @@
  const promos=unwrap(await db.from("hl_promotions").select("listing_id,expires_at").gt("expires_at",new Date().toISOString()).limit(250));
  const savedRows=user?unwrap(await db.from("hl_saved").select("listing_id").eq("user_id",user.id)):[];if(seq!==generation)return;
  window.HLCloudRows=rows.filter(r=>r.hl_reviews?.status==="approved"||r.owner_id===user?.id).map(r=>({id:r.id,title:r.title,category:r.category,city:r.city+", "+r.state,state:r.state,price:r.price,desc:r.description,created:Date.parse(r.created_at),kind:"public",owner:r.owner_id,approved:r.hl_reviews?.status==="approved",verified:!!r.hl_reviews?.verified,premium:promos.some(p=>p.listing_id===r.id),image:r.image_path?db.storage.from("habeshaloop-images").getPublicUrl(r.image_path).data.publicUrl:""}));window.HLCloudSaved=new Set(savedRows.map(x=>x.listing_id));cities();render();}
- async function refreshSession(){const res=await db.auth.getSession();if(res.error)throw res.error;user=res.data.session?.user||null;admin=false;window.HLUser=user; q("authForm").hidden=!!user;q("googleSignIn").hidden=!!user;q("googleSignIn").disabled=!C.googleEnabled;q("googleSignIn").textContent=C.googleEnabled?"Continue with Google":"Google login (setup pending)";q("accountPanel").hidden=!user;q("inboxNav").hidden=!user;q("accountNav").textContent=user?"My account":"Sign in";q("cloudStatus").textContent=user?"Signed in.": "Browse public ads or sign in to post.";if(user){admin=!!unwrap(await db.from("hl_admins").select("user_id").eq("user_id",user.id).maybeSingle());await profile()}q("adminNav").hidden=!admin;await sync()}
- q("authForm").onsubmit=e=>{e.preventDefault();run(async()=>{const email=q("authEmail").value.trim(),password=q("authPassword").value;if(e.submitter?.id==="signUp"){const r=unwrap(await db.auth.signUp({email,password,options:{emailRedirectTo:root()}}));q("authPassword").value="";status(r.session?"Account created.":"Check your email to confirm your account.");if(r.session)await refreshSession()}else{unwrap(await db.auth.signInWithPassword({email,password}));q("authPassword").value="";await refreshSession()}})};
+ async function refreshSession(){const res=await db.auth.getSession();if(res.error)throw res.error;user=res.data.session?.user||null;admin=false;window.HLUser=user; q("authGuest").hidden=!!user;q("authForm").hidden=!!user;q("signupNav").hidden=!!user;q("googleSignIn").hidden=!!user;q("googleSignIn").disabled=!C.googleEnabled;q("googleSignIn").textContent=C.googleEnabled?"Continue with Google":"Google login (setup pending)";q("accountPanel").hidden=!user;q("inboxNav").hidden=!user;q("accountNav").textContent=user?"My account":"Sign in";q("accountEmail").textContent=user?.email||"";if(user){q("authTitle").textContent="My HabeshaLoop account";confirmationPending=false;}else if(q("authTitle").textContent==="My HabeshaLoop account"){updateAuthMode("signin");}q("cloudStatus").textContent=user?"Signed in.": "Browse public ads or sign in to post.";if(user){admin=!!unwrap(await db.from("hl_admins").select("user_id").eq("user_id",user.id).maybeSingle());await profile()}q("adminNav").hidden=!admin;await sync()}
+ authReady=true;updateBusy(false);
+ q("authForm").onsubmit=async e=>{e.preventDefault();if(authBusy||!authReady)return;const email=q("authEmail").value.trim(),password=q("authPassword").value,signup=authMode==="signup";if(signup&&(password.length<8||password!==q("confirmPassword").value)){note("Passwords must match and contain at least eight characters.");return}updateBusy(true);try{
+   if(signup){const r=unwrap(await db.auth.signUp({email,password,options:{emailRedirectTo:root()}}));q("authPassword").value="";q("confirmPassword").value="";
+     if(r.session){await refreshSession();status("Account created. You are signed in.");}else{confirmationPending=true;updateAuthMode("signin");note("Check your email for a confirmation link. After confirming your email, return here and sign in. If you already have an account, sign in normally.");q("resendConfirmation").hidden=false;status("Account confirmation is required.");}
+   }else{unwrap(await db.auth.signInWithPassword({email,password}));q("authPassword").value="";confirmationPending=false;q("authNotice").hidden=true;await refreshSession();status("Signed in successfully.");}
+ }catch(e){note(e.message||"Unable to complete your request. Please try again.")}finally{updateBusy(false)}};
+ q("resendConfirmation").onclick=async()=>{if(authBusy||!authReady)return;const email=q("authEmail").value.trim();if(!email){note("Enter the email address you used to sign up.");return}updateBusy(true);try{unwrap(await db.auth.resend({type:"signup",email,options:{emailRedirectTo:root()}}));note("If confirmation is still required, a new email will be sent. Check your spam folder too.");}catch(e){note(e.message||"Could not resend confirmation.");}finally{updateBusy(false)}};
  q("googleSignIn").onclick=()=>run(async()=>{if(!C.googleEnabled)throw Error("Google OAuth is not configured.");unwrap(await db.auth.signInWithOAuth({provider:"google",options:{redirectTo:root()}}))});
- q("logout").onclick=()=>run(async()=>{unwrap(await db.auth.signOut());await refreshSession()});
+ q("logout").onclick=()=>run(async()=>{unwrap(await db.auth.signOut());confirmationPending=false;updateAuthMode("signin");await refreshSession();status("Signed out. You can sign in or create an account.")});
  q("profileForm").onsubmit=e=>{e.preventDefault();run(async()=>{signed();const name=q("profileName").value.trim();if(!name)return;const existing=unwrap(await db.from("hl_profiles").select("user_id").eq("user_id",user.id).maybeSingle());unwrap(existing?await db.from("hl_profiles").update({display_name:name}).eq("user_id",user.id):await db.from("hl_profiles").insert({user_id:user.id,display_name:name}));status("Profile saved.");})};
  q("resetPassword").onclick=()=>run(async()=>{const email=q("authEmail").value.trim();if(!email)throw Error("Enter your email address.");unwrap(await db.auth.resetPasswordForEmail(email,{redirectTo:root()}));status("If the address is registered, a recovery email will be sent.")});
  q("recoveryForm").onsubmit=e=>{e.preventDefault();run(async()=>{unwrap(await db.auth.updateUser({password:q("newPassword").value}));q("newPassword").value="";q("recoveryForm").hidden=true;await refreshSession();status("Password updated.")})};
@@ -42,5 +71,5 @@
  q("adminNav").onclick=()=>run(async()=>{q("adminDialog").showModal();await moderation()});
  db.auth.onAuthStateChange((event)=>{setTimeout(()=>run(async()=>{await refreshSession();if(event==="PASSWORD_RECOVERY"){q("recoveryForm").hidden=false;q("accountDialog").showModal()}}),0)});
  await refreshSession();q("postMode").hidden=false; q("publishMode").hidden=false; q("postNotice").textContent="Publish a moderated public advertisement when signed in, or keep a local draft. Do not share private information."; 
- }catch(e){status("Cloud service unavailable: "+(e.message||"please retry"));console.error("HabeshaLoop cloud initialization failed")}
+ }catch(e){authReady=false;updateBusy(false);status("Cloud service unavailable: "+(e.message||"please retry"));console.error("HabeshaLoop cloud initialization failed")}
 })();
