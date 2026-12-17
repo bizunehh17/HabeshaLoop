@@ -1,39 +1,44 @@
 # HabeshaLoop
 
-**Your community, closer.** Ethiopian and Eritrean diaspora networking and classifieds, built as an independent project.
+Ethiopian and Eritrean community marketplace — **Your community, closer.**
 
-## Phase 1 — browser prototype
-- Browse 20 listing categories including restaurants, catering, event planners, event vendors, rentals, real estate, jobs, gigs, marketplace, vehicles, businesses, home services, personal care, childcare, professional services, education, transportation and community events.
-- Browse all 50 US states and DC with dependent city filters and category quick links.
-- Search by title, description, state and city; filter sourced directory entries, fictional samples and local listings.
-- Initial directory: 15 restaurant locations across 10 states and DC, 4 catering service entries, and 4 event planning service entries. Some providers appear in more than one category. Event planners can be found by their advertised service areas.
-- Directory entries include public official website links, source-check dates, and addresses/phone numbers where available. Coverage is not exhaustive; states with no researched entries display an explicit empty state.
-- Save and unsave listings; view bookmarked results.
-- Create, inspect and remove local listings.
-- Responsive desktop and mobile interface with accessible form labels.
-- Fictional classifieds are clearly labeled and separate from sourced business entries. Real accounts, public posting, messaging and payments are not implemented. Business availability is not independently confirmed.
+## What is implemented
+- 20 categories, state and city filtering across all 50 states and DC, 15 sourced restaurant locations, 4 catering service entries, and 4 event planning agencies. Data coverage is incomplete; samples are labeled.
+- Local drafts, full-text browsing, and local saved listings.
+- Dedicated HabeshaLoop Supabase cloud project, separate from HibreOne. Cloud ads use moderated approval; private messages are participant-only; profiles and cloud bookmarks are owner-only.
+- Email/password sign-up, sign-in, password recovery, profile management, optional listing photo upload, public ad submission, moderation, business verification requests, reports, private inbox.
+- Google OAuth sign-in integration prepared but disabled until credentials and redirects are configured.
+- Stripe sandbox Checkout and signed webhook functions deployed; no payment credentials are committed and checkout remains disabled until sandbox secrets, a test price, webhooks and testing are completed.
 
-## Run locally
-
+## Run
 ```sh
 git clone https://github.com/bizunehh17/HabeshaLoop.git
 cd HabeshaLoop
 python -m http.server 8000
 ```
+Open http://localhost:8000. An HTTPS public host is required for the real authentication deployment. The public Supabase publishable key in cloud-config.js is intentionally browser-safe; authorization is enforced by database RLS. Never place service-role keys or OAuth/Stripe secrets in Git.
 
-Open http://localhost:8000. No dependencies or API keys are required. Local data persists in the browser's localStorage; it is not shared across users or devices.
+## Owner activation checklist
+1. GitHub: [Settings → Pages](https://github.com/bizunehh17/HabeshaLoop/settings/pages), select Deploy from a branch, main, / (root). Verify the assigned Pages URL.
+2. [HabeshaLoop Supabase dashboard](https://supabase.com/dashboard/project/qagxvvxcbezyekmsvnep): Authentication → URL Configuration. Set Site URL and allowed redirects to the verified Pages URL and approved local dev address. Configure authenticated email confirmation, password policies, email delivery and rate limits; test account creation, verification and recovery.
+3. Sign up with the intended moderator's account and verify the email. In the SQL Editor the project owner must add the user's exact auth UUID to hl_admins. Do not grant admin status through editable user metadata.
+4. If Google login is desired, use a Google Cloud OAuth web application specifically for HabeshaLoop. Add Supabase's displayed callback URL to Google authorized redirect URIs. Store its client ID/secret in Supabase's Google provider settings, not in source. Once sign-in and redirect are verified, set googleEnabled:true in cloud-config.js.
+5. Publish an ad as a test user and approve it with the moderator. Test listing visibility, image upload, saves, reports, verification and messaging from a separate user account. Do not publish personal information.
+6. Payments: use a Stripe sandbox, not live mode. Create a one-time seven-day promotion Price with the agreed test amount. In Supabase Edge Function secrets set HL_SITE_URL, HL_STRIPE_TEST_KEY (sandbox restricted key, Checkout Sessions create/read and price/line-item read), HL_STRIPE_TEST_PRICE, and HL_STRIPE_WEBHOOK_SECRET. Configure the sandbox event destination to https://qagxvvxcbezyekmsvnep.supabase.co/functions/v1/hl-webhook for checkout.session.completed and checkout.session.async_payment_succeeded; test successful, failed and delayed payments plus duplicate delivery. Only after test completion set paymentsEnabled:true in cloud-config.js. Checkout explicitly rejects live keys/events, and grants a seven-day promotion after a verified paid event. Refund/dispute revocation, tax determination and production sandbox isolation are launch requirements. Never advertise or collect real money until those are addressed.
 
-## Deploy a preview
+## Security and remaining validation
+- Ten public tables have RLS enabled; schema was applied to the new project. The rollback-only database authorization tests in supabase/rls-checks.sql passed against the isolated project (no test data retained). The security advisor had no alerts at the time of the check. This is not an independent security audit.
+- Frontend HTML/JavaScript syntax and element references were checked. Browser end-to-end sign-in, storage and payment tests have not been completed; production deployment is not verified.
+- Before opening public registration, establish community rules, privacy policy, prohibited ads, spam/rate controls, report response procedures, age restrictions, data deletion and retention policies; test mobile accessibility. Public listing photos are intentionally public and should not disclose private information.
+- The Stripe functions are fail-closed without settings. Current entitlement tables are intended only for sandbox development. Do not reuse them as-is for live monetization.
 
-In GitHub repository Settings → Pages, select Deploy from a branch, then main and / (root). This hosts the static prototype. No deployment is required for local use.
+## Files
+- index.html: public directory and classifieds interface
+- cloud-config.js: public client configuration and disabled-provider flags
+- cloud.js: authenticated marketplace functionality
+- supabase/schema.sql: initial cloud schema and policies (new projects only; already applied to HabeshaLoop)
+- supabase/rls-checks.sql: rollback-only authorization smoke tests
+- supabase/functions/hl-checkout/index.ts: test-only Checkout creation
+- supabase/functions/hl-webhook/index.ts: signed, test-only webhook fulfillment
 
-## Proposed next phases
-1. Supabase or equivalent database, authenticated profiles, server-side listing validation, owner access policies and image storage.
-2. Public publishing, listing lifecycle, account recovery, abuse reporting and moderation.
-3. Private in-app messaging, alerts, verified local business profiles, location search and multilingual support.
-4. Optional premium listings and mobile apps after review of safety, privacy, payment and marketplace compliance requirements.
-
-## Design
-
-Original HabeshaLoop brand, interface and fictional sample content. No third-party source code, branding or proprietary classifieds content is copied; factual directory information is sourced from public business websites. The project draws inspiration from the general community classifieds product category.
-
+Independent original project and brand; business records cite public business-owned sources. Fictional examples are never presented as real advertisers.
