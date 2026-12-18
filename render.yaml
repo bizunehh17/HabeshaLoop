@@ -1,0 +1,20 @@
+# HabeshaLoop's public frontend only. Supabase remains the backend.
+services:
+  - type: web
+    runtime: static
+    name: habeshaloop
+    repo: https://github.com/bizunehh17/HabeshaLoop
+    branch: main
+    buildCommand: mkdir -p dist && cp index.html cloud-config.js cloud.js dist/ && node --check dist/cloud-config.js && node --check dist/cloud.js
+    staticPublishPath: ./dist
+    autoDeployTrigger: commit
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
