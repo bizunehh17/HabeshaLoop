@@ -1,0 +1,31 @@
+begin;
+insert into auth.users(id,email) values ('99999999-9999-4999-8999-999999999991','hl-qa-seller@example.invalid'),('99999999-9999-4999-8999-999999999992','hl-qa-buyer@example.invalid'),('99999999-9999-4999-8999-999999999993','hl-qa-admin@example.invalid');
+insert into public.hl_admins(user_id) values('99999999-9999-4999-8999-999999999993');
+set local role authenticated;
+select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999991',true);
+insert into public.hl_listings(title,category,state,city,description) values('QA service','Services','MD','Frederick','Synthetic QA record');
+select set_config('qa.listing_id',(select id::text from public.hl_listings where owner_id='99999999-9999-4999-8999-999999999991' and title='QA service'),true);
+insert into public.hl_profiles(user_id,display_name) values('99999999-9999-4999-8999-999999999991','QA seller');
+insert into public.hl_verification_requests(listing_id,evidence_url) values(current_setting('qa.listing_id')::uuid,'https://example.invalid');
+select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999993',true);
+insert into public.hl_reviews(listing_id,status) values(current_setting('qa.listing_id')::uuid,'approved');
+do $$ begin if not exists(select 1 from hl_verification_requests where listing_id=current_setting('qa.listing_id')::uuid) then raise exception 'moderator cannot see verification request';end if;end $$;
+select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999992',true);
+insert into public.hl_saved(listing_id) values(current_setting('qa.listing_id')::uuid);
+insert into public.hl_reports(listing_id,reason) values(current_setting('qa.listing_id')::uuid,'Synthetic QA report');
+do $$ begin
+if not exists(select 1 from hl_saved where listing_id=current_setting('qa.listing_id')::uuid) then raise exception 'buyer cannot read their bookmark';end if;
+if exists(select 1 from hl_profiles where user_id='99999999-9999-4999-8999-999999999991') then raise exception 'seller profile leaked';end if;
+if exists(select 1 from hl_verification_requests where listing_id=current_setting('qa.listing_id')::uuid) then raise exception 'seller verification request leaked';end if;
+begin insert into hl_verification_requests(listing_id,evidence_url) values(current_setting('qa.listing_id')::uuid,'https://example.invalid');raise exception 'buyer could submit verification for seller';exception when insufficient_privilege then null;end;
+end $$;
+select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999991',true);
+do $$ begin
+if exists(select 1 from hl_saved where listing_id=current_setting('qa.listing_id')::uuid) then raise exception 'buyer bookmark leaked';end if;
+if exists(select 1 from hl_reports where listing_id=current_setting('qa.listing_id')::uuid) then raise exception 'buyer report leaked';end if;
+end $$;
+select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999993',true);
+do $$ begin if not exists(select 1 from hl_reports where listing_id=current_setting('qa.listing_id')::uuid) then raise exception 'moderator cannot see report';end if;end $$;
+reset role;
+rollback;
+select 'Profiles, public-ad submission, bookmarks, business verification, and report visibility tests passed' as result;
