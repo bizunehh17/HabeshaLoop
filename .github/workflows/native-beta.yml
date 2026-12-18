@@ -18,6 +18,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Set up Android SDK tools
+        uses: android-actions/setup-android@v4
+      - name: Validate shared native data
+        run: python3 native-beta/tests/check_contract.py
       - name: Install Android SDK platform
         run: sdkmanager 'platforms;android-35' 'build-tools;34.0.0'
       - name: Build debug APK and lint
