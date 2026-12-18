@@ -1,0 +1,50 @@
+name: HabeshaLoop native beta
+on:
+  push:
+    branches: [native-mobile-beta]
+    paths: ['native-beta/**', '.github/workflows/native-beta.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Install Android SDK platform
+        run: sdkmanager 'platforms;android-35' 'build-tools;34.0.0'
+      - name: Build debug APK and lint
+        working-directory: native-beta/android
+        run: gradle --no-daemon :app:assembleDebug :app:lintDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: habeshaloop-android-debug
+          path: native-beta/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+  ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        working-directory: native-beta/ios
+        run: xcodegen generate
+      - name: Build unsigned simulator app
+        working-directory: native-beta/ios
+        run: xcodebuild -project HabeshaLoop.xcodeproj -scheme HabeshaLoop -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: Package simulator build
+        working-directory: native-beta/ios
+        run: ditto -c -k --keepParent build/Build/Products/Debug-iphonesimulator/HabeshaLoop.app HabeshaLoop-simulator.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: habeshaloop-ios-simulator
+          path: native-beta/ios/HabeshaLoop-simulator.zip
+          if-no-files-found: error
