@@ -47,7 +47,10 @@ function approved(c, env) {
 function provider(c, env) {
   if (!approved(c, env)) return null;
   const router = c.provider === "openrouter";
-  const key = env(router ? "HL_OPENROUTER_KEY" : "HL_GROQ_KEY");
+  const alias = router ? env("Habeshaloop")?.trim() : "";
+  const key = router
+    ? env("HL_OPENROUTER_KEY") || (alias?.startsWith("sk-or-") ? alias : "")
+    : env("HL_GROQ_KEY");
   return key
     ? {
         key,
