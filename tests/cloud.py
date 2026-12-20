@@ -6,10 +6,13 @@ sdk = """
 export function createClient(){
  const user={id:'owner',email:'test@example.invalid'};
  const listing={id:'ad',owner_id:'owner',city:'Frederick',state:'MD',category:'Education & Tutoring',service_type:'Tutor',title:'Test lessons',description:'Lesson information',created_at:new Date().toISOString(),hl_reviews:{status:'approved'}};
- window.calls=[];
+ window.calls=[];let profile=null;
  const settings={enabled:false,provider:'openrouter',model:'openrouter/free',per_minute:3,per_day:20,platform_day:50,platform_month:1500,input_chars:4000,output_tokens:2000};
  return {auth:{onAuthStateChange(){},getSession:async()=>({data:{session:{user}}})},
  from(table){
+ if(table==='hl_profiles')return {select(){return this},eq(){return this},maybeSingle:async()=>({data:profile}),
+ insert(v){profile=v;return this},update(v){profile=v;return this},single:async()=>window.failSave?{error:{message:"failed"}}:{data:profile}};
+
  const data=table==='hl_listings'?[listing]:table==='hl_admins'?{user_id:user.id}:[];
  return {select(){return this},eq(){return this},gt(){return this},order(){return this},
  limit:async()=>({data}),maybeSingle:async()=>({data}),then(resolve){resolve({data})}}
@@ -32,7 +35,25 @@ with sync_playwright() as pw:
     page.route('https://**/*',lambda r:r.fulfill(body=sdk,content_type='text/javascript',headers={'Access-Control-Allow-Origin':'*'}) if 'supabase-js' in r.request.url else r.abort())
     page.goto(Path('index.html').resolve().as_uri())
     page.get_by_text('Test lessons',exact=True).wait_for()
-    page.select_option('#categorySelect','Education & Tutoring')
+    page.click('#accountNav')
+    assert page.inner_text('#authTitle')=='My HabeshaLoop account'
+    for name in ['Admin','Updated']:
+        page.fill('#profileName',name)
+        page.click('#profileForm button')
+        page.wait_for_selector('#accountDialog',state='hidden')
+        page.click('#accountNav')
+        assert page.input_value('#profileName')==name
+    page.evaluate('window.failSave=true')
+    page.fill('#profileName','Keep this name')
+    page.click('#profileForm button')
+    page.get_by_text('Try again',exact=True).wait_for()
+    assert page.is_visible('#accountDialog') and page.input_value('#profileName')=='Keep this name'
+    page.evaluate('window.failSave=false')
+    page.click('#profileForm button')
+    page.wait_for_selector('#accountDialog',state='hidden')
+    print('Profile save, automatic close, reopen, error and retry passed')
+    page.keyboard.press('Escape')
+    page.select_option('#categorySelect' ,'Education & Tutoring')
     page.select_option('#serviceFilter','Tutor')
     page.get_by_text('View details',exact=True).first.click()
     page.click('#editListing')

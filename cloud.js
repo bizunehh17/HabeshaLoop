@@ -21,7 +21,7 @@
  }
  function note(message){q("authNotice").textContent=message;q("authNotice").hidden=false;}
  function updateBusy(busy){authBusy=busy;for(const id of ["authSubmit","resetPassword","resendConfirmation"]){q(id).disabled=!authReady||busy;}q("authSubmit").classList.toggle("auth-loading",busy);q("authSubmit").textContent=busy?"Please wait…":authMode==="signup"?"Create account":"Sign in";}
- function openAuth(mode="signin"){if(!window.HLUser)updateAuthMode(mode,{keepNotice:mode==="signin"&&confirmationPending});if(!q("accountDialog").open)q("accountDialog").showModal();}
+ function openAuth(mode="signin"){if(window.HLUser)q("authTitle").textContent="My HabeshaLoop account";else updateAuthMode(mode,{keepNotice:mode==="signin"&&confirmationPending});if(!q("accountDialog").open)q("accountDialog").showModal();}
  window.HLAuthOpen=openAuth;
  q("accountNav").onclick=()=>openAuth("signin");q("signupNav").onclick=()=>openAuth("signup");
  q("signinTab").onclick=()=>{if(!authBusy)updateAuthMode("signin",{keepNotice:confirmationPending})};
@@ -60,10 +60,47 @@
  q("googleSignIn").onclick=()=>run(async()=>{if(!googleReady)throw Error("Google OAuth is not configured.");unwrap(await db.auth.signInWithOAuth({provider:"google",options:{redirectTo:root()}}))});
  q("logout").onclick=()=>run(async()=>{unwrap(await db.auth.signOut());confirmationPending=false;updateAuthMode("signin");await refreshSession();status("Signed out. You can sign in or create an account.")});
  if(q("deleteAccount"))q("deleteAccount").onclick=()=>run(async()=>{signed();if(prompt("To permanently delete your account, listings, messages and saved cloud data, type DELETE MY ACCOUNT")!=="DELETE MY ACCOUNT")return;q("deleteAccount").disabled=true;try{const result=await db.functions.invoke("hl-delete-account",{body:{confirmation:"DELETE MY ACCOUNT"}});if(result.error||result.data?.deleted!==true)throw Error("Account deletion did not complete. Please try again.");await db.auth.signOut({scope:"local"});window.HLCloudRows=[];window.HLCloudSaved=new Set();activeConversation=null;await refreshSession();status("Your account was deleted.");}finally{q("deleteAccount").disabled=false;}});
- q("profileForm").onsubmit=e=>{e.preventDefault();run(async()=>{signed();const name=q("profileName").value.trim();if(!name)return;const existing=unwrap(await db.from("hl_profiles").select("user_id").eq("user_id",user.id).maybeSingle());unwrap(existing?await db.from("hl_profiles").update({display_name:name}).eq("user_id",user.id):await db.from("hl_profiles").insert({user_id:user.id,display_name:name}));status("Profile saved.");})};
+ const profileButton=q("profileForm").querySelector("button");
+ const profileNote=add(q("profileForm"),"p","","muted");
+ profileNote.setAttribute("role","status");
+ const clearProfileNote=()=>{profileNote.textContent="";profileButton.textContent="Save profile"};
+ q("profileName").addEventListener("input",clearProfileNote);
+ window.addEventListener("hl-user-change",clearProfileNote);
+ q("profileForm").onsubmit=async e=>{
+   e.preventDefault();
+   const name=q("profileName").value.trim(),id=user?.id;
+   if(!id||profileButton.disabled)return;
+   if(!name){profileNote.textContent="Enter a display name.";return}
+   let dismissed=false;
+   const markDismissed=()=>{dismissed=true};
+   q("accountDialog").addEventListener("close",markDismissed,{once:true});
+   profileButton.disabled=true;
+   q("profileName").readOnly=true;
+   profileButton.textContent="Saving…";
+   profileNote.textContent="";
+   try{
+     const existing=unwrap(await db.from("hl_profiles").select("user_id").eq("user_id",id).maybeSingle());
+     if(user?.id!==id)return;
+     const table=db.from("hl_profiles");
+     const change=existing?table.update({display_name:name}).eq("user_id",id):table.insert({user_id:id,display_name:name});
+     const saved=unwrap(await change.select("display_name").single());
+     if(user?.id!==id)return;
+     if(saved?.display_name!==name)throw Error();
+     q("profileName").value=name;
+     clearProfileNote();
+     if(!dismissed&&q("accountDialog").open)q("accountDialog").close();
+   }catch{
+     if(user?.id===id){profileButton.textContent="Try again";profileNote.textContent="Could not confirm your changes. Please try again."}
+   }finally{
+     q("accountDialog").removeEventListener("close",markDismissed);
+     profileButton.disabled=false;
+     q("profileName").readOnly=false;
+   }
+ };
  q("resetPassword").onclick=()=>run(async()=>{const email=q("authEmail").value.trim();if(!email)throw Error("Enter your email address.");unwrap(await db.auth.resetPasswordForEmail(email,{redirectTo:root()}));status("If the address is registered, a recovery email will be sent.")});
  q("recoveryForm").onsubmit=e=>{e.preventDefault();run(async()=>{unwrap(await db.auth.updateUser({password:q("newPassword").value}));q("newPassword").value="";q("recoveryForm").hidden=true;await refreshSession();status("Password updated.")})};
  window.HLCloud={
+ openAuth,
  get user(){return user},
  async assistant(body){
    const id=signed().id;
