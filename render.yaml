@@ -5,7 +5,7 @@ services:
     name: habeshaloop
     repo: https://github.com/bizunehh17/HabeshaLoop
     branch: main
-    buildCommand: mkdir -p dist && cp index.html cloud-config.js cloud.js assistant.js assistant.css dist/ && node --check dist/cloud-config.js && node --check dist/cloud.js && node --check dist/assistant.js
+    buildCommand: mkdir -p dist && cp index.html cloud-config.js cloud.js robots.txt sitemap.xml dist/ && node --check dist/cloud-config.js && node --check dist/cloud.js
     staticPublishPath: ./dist
     autoDeployTrigger: commit
     headers:

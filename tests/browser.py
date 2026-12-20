@@ -22,6 +22,8 @@ with sync_playwright() as pw:
         page.select_option('#postCat','Education & Tutoring')
         assert page.input_value('#postService')==''
         page.select_option('#postService','Tutor')
+        page.fill('#lessonSubject','Algebra')
+        page.select_option('#lessonFormat','Online')
         page.fill('#title','Algebra lessons')
         page.fill('#location','Frederick')
         page.select_option('#postState','MD')
@@ -33,7 +35,9 @@ with sync_playwright() as pw:
         page.get_by_text('View details',exact=True).first.click()
         page.click('#editListing')
         assert page.input_value('#postService')=='Tutor'
-        page.evaluate("""window.HLCloud={user:{id:'fixture'},assistant:async()=>{throw Error('Offline')}}""")
+        assert page.input_value('#lessonSubject')=='Algebra'
+        assert page.input_value('#lessonFormat')=='Online'
+        page.evaluate("""window.HLCloud={user:{id:'fixture'},assistant:async b=>{if(b.action==='availability')return {available:true};throw Error('Offline')}}""")
         page.click('#aiStart')
         ai=page.locator('#hlAI')
         assert ai.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
@@ -52,6 +56,13 @@ with sync_playwright() as pw:
         page.click('#aiChat')
         assert ai.is_visible()
         page.keyboard.press('Escape')
+        page.wait_for_function('!document.querySelector("#hlAI").open')
+        page.evaluate("void (window.HLCloud.assistant=async()=>({available:false}))")
+        page.click('#aiChat')
+        ai.get_by_text('Use my draft',exact=True).wait_for()
+        ai.locator('textarea').first.fill('Manual draft only')
+        ai.get_by_text('Use my draft',exact=True).click()
+        assert page.input_value('#description')=='Manual draft only'
         assert not errors,errors
         print(width,'passed')
         page.close()

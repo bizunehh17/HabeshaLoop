@@ -30,6 +30,12 @@
  updateAuthMode("signin");updateBusy(false);
  if(!C.url||!C.key){status("Cloud setup is not connected. Local browsing remains available.");return;}
  try {
+ let googleReady=false;
+ fetch(C.url+"/auth/v1/settings",{headers:{apikey:C.key},signal:AbortSignal.timeout(8000)})
+ .then(r=>r.ok?r.json():null).then(settings=>{
+ googleReady=settings?.external?.google===true;
+ if(googleReady){q("googleSignIn").textContent="Continue with Google";q("googleSignIn").disabled=false;q("googleSignIn").hidden=!!window.HLUser;}
+ }).catch(()=>{});
  const {createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm");
  const db=createClient(C.url,C.key,{auth:{storageKey:"habeshaloop-auth-v1",flowType:"pkce"}});let user=null, admin=false, activeConversation=null, generation=0;
  const unwrap=({data,error})=>{if(error)throw Error(error.message);return data};
@@ -43,7 +49,7 @@
  const promos=unwrap(await db.from("hl_promotions").select("listing_id,expires_at").gt("expires_at",new Date().toISOString()).limit(250));
  const savedRows=user?unwrap(await db.from("hl_saved").select("listing_id").eq("user_id",user.id)):[];if(seq!==generation)return;
  const visible=rows.filter(r=>r.hl_reviews?.status==="approved"||r.owner_id===user?.id).map(async r=>({id:r.id,title:r.title,category:r.category,serviceType:r.service_type||null,city:r.city+", "+r.state,state:r.state,price:r.price,desc:r.description,created:Date.parse(r.created_at),kind:"public",owner:r.owner_id,approved:r.hl_reviews?.status==="approved",verified:!!r.hl_reviews?.verified,premium:promos.some(p=>p.listing_id===r.id),image:await imageUrl(r.image_path)}));const listings=await Promise.all(visible);if(seq!==generation)return;window.HLCloudRows=listings;window.HLCloudSaved=new Set(savedRows.map(x=>x.listing_id));cities();render();}
- async function refreshSession(){const res=await db.auth.getSession();if(res.error)throw res.error;const nextUser=res.data.session?.user||null;if(user?.id!==nextUser?.id){++generation;window.dispatchEvent(new Event("hl-user-change"));window.HLCloudRows=[];window.HLCloudSaved=new Set();activeConversation=null;q("messages").replaceChildren();q("threads").replaceChildren();q("messageForm").hidden=true;cities();render();}user=nextUser;admin=false;window.HLUser=user; q("authGuest").hidden=!!user;q("authForm").hidden=!!user;q("signupNav").hidden=!!user;q("googleSignIn").hidden=!!user;q("googleSignIn").disabled=!C.googleEnabled;q("googleSignIn").textContent=C.googleEnabled?"Continue with Google":"Google login (setup pending)";q("accountPanel").hidden=!user;q("inboxNav").hidden=!user;q("accountNav").textContent=user?"My account":"Sign in";q("accountEmail").textContent=user?.email||"";if(user){q("authTitle").textContent="My HabeshaLoop account";confirmationPending=false;}else if(q("authTitle").textContent==="My HabeshaLoop account"){updateAuthMode("signin");}q("cloudStatus").textContent=user?"Signed in.": "Browse public ads or sign in to post.";if(user){admin=!!unwrap(await db.from("hl_admins").select("user_id").eq("user_id",user.id).maybeSingle());await profile()}q("adminNav").hidden=!admin;await sync()}
+ async function refreshSession(){const res=await db.auth.getSession();if(res.error)throw res.error;const nextUser=res.data.session?.user||null;if(user?.id!==nextUser?.id){++generation;window.dispatchEvent(new Event("hl-user-change"));window.HLCloudRows=[];window.HLCloudSaved=new Set();activeConversation=null;q("messages").replaceChildren();q("threads").replaceChildren();q("messageForm").hidden=true;cities();render();}user=nextUser;admin=false;window.HLUser=user; q("authGuest").hidden=!!user;q("authForm").hidden=!!user;q("signupNav").hidden=!!user;q("googleSignIn").hidden=!!user||!googleReady;q("googleSignIn").disabled=!googleReady;q("googleSignIn").textContent=googleReady?"Continue with Google":"Google login (setup pending)";q("accountPanel").hidden=!user;q("inboxNav").hidden=!user;q("accountNav").textContent=user?"My account":"Sign in";q("accountEmail").textContent=user?.email||"";if(user){q("authTitle").textContent="My HabeshaLoop account";confirmationPending=false;}else if(q("authTitle").textContent==="My HabeshaLoop account"){updateAuthMode("signin");}q("cloudStatus").textContent=user?"Signed in.": "Browse public ads or sign in to post.";if(user){admin=!!unwrap(await db.from("hl_admins").select("user_id").eq("user_id",user.id).maybeSingle());await profile()}q("adminNav").hidden=!admin;await sync()}
  authReady=true;updateBusy(false);
  q("authForm").onsubmit=async e=>{e.preventDefault();if(authBusy||!authReady)return;const email=q("authEmail").value.trim(),password=q("authPassword").value,signup=authMode==="signup";if(signup&&(password.length<8||password!==q("confirmPassword").value)){note("Passwords must match and contain at least eight characters.");return}updateBusy(true);try{
    if(signup){const r=unwrap(await db.auth.signUp({email,password,options:{emailRedirectTo:root()}}));q("authPassword").value="";q("confirmPassword").value="";
@@ -51,7 +57,7 @@
    }else{unwrap(await db.auth.signInWithPassword({email,password}));q("authPassword").value="";confirmationPending=false;q("authNotice").hidden=true;await refreshSession();status("Signed in successfully.");}
  }catch(e){note(e.message||"Unable to complete your request. Please try again.")}finally{updateBusy(false)}};
  q("resendConfirmation").onclick=async()=>{if(authBusy||!authReady)return;const email=q("authEmail").value.trim();if(!email){note("Enter the email address you used to sign up.");return}updateBusy(true);try{unwrap(await db.auth.resend({type:"signup",email,options:{emailRedirectTo:root()}}));note("If confirmation is still required, a new email will be sent. Check your spam folder too.");}catch(e){note(e.message||"Could not resend confirmation.");}finally{updateBusy(false)}};
- q("googleSignIn").onclick=()=>run(async()=>{if(!C.googleEnabled)throw Error("Google OAuth is not configured.");unwrap(await db.auth.signInWithOAuth({provider:"google",options:{redirectTo:root()}}))});
+ q("googleSignIn").onclick=()=>run(async()=>{if(!googleReady)throw Error("Google OAuth is not configured.");unwrap(await db.auth.signInWithOAuth({provider:"google",options:{redirectTo:root()}}))});
  q("logout").onclick=()=>run(async()=>{unwrap(await db.auth.signOut());confirmationPending=false;updateAuthMode("signin");await refreshSession();status("Signed out. You can sign in or create an account.")});
  if(q("deleteAccount"))q("deleteAccount").onclick=()=>run(async()=>{signed();if(prompt("To permanently delete your account, listings, messages and saved cloud data, type DELETE MY ACCOUNT")!=="DELETE MY ACCOUNT")return;q("deleteAccount").disabled=true;try{const result=await db.functions.invoke("hl-delete-account",{body:{confirmation:"DELETE MY ACCOUNT"}});if(result.error||result.data?.deleted!==true)throw Error("Account deletion did not complete. Please try again.");await db.auth.signOut({scope:"local"});window.HLCloudRows=[];window.HLCloudSaved=new Set();activeConversation=null;await refreshSession();status("Your account was deleted.");}finally{q("deleteAccount").disabled=false;}});
  q("profileForm").onsubmit=e=>{e.preventDefault();run(async()=>{signed();const name=q("profileName").value.trim();if(!name)return;const existing=unwrap(await db.from("hl_profiles").select("user_id").eq("user_id",user.id).maybeSingle());unwrap(existing?await db.from("hl_profiles").update({display_name:name}).eq("user_id",user.id):await db.from("hl_profiles").insert({user_id:user.id,display_name:name}));status("Profile saved.");})};
@@ -81,7 +87,7 @@
  async publish(data,file){signed();let path=null;if(file){if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5242880)throw Error("Choose a JPEG, PNG or WebP up to 5 MB.");path=user.id+"/"+crypto.randomUUID()+"."+({ "image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[file.type]);unwrap(await db.storage.from("habeshaloop-images").upload(path,file,{upsert:false,contentType:file.type}));}const result=await db.from("hl_listings").insert({title:data.title,category:data.category,service_type:data.serviceType||null,state:data.state,city:data.city.replace(/,\s*[A-Z]{2}\s*$/,""),price:data.price,description:data.desc,image_path:path});if(result.error){if(path)await db.storage.from("habeshaloop-images").remove([path]);throw Error(result.error.message)}await sync();status("Listing submitted for moderation.");},
  async save(id){signed();if(window.HLCloudSaved.has(id))unwrap(await db.from("hl_saved").delete().eq("user_id",user.id).eq("listing_id",id));else unwrap(await db.from("hl_saved").insert({listing_id:id}));await sync()},
  async remove(x){signed();if(x.owner!==user.id)throw Error("You do not own this listing.");if(!confirm("Remove this public listing?"))return;const row=unwrap(await db.from("hl_listings").select("image_path").eq("id",x.id).single());unwrap(await db.from("hl_listings").delete().eq("id",x.id));if(row.image_path)await db.storage.from("habeshaloop-images").remove([row.image_path]);q("detailDialog").close();await sync()},
- async showActions(x){const el=q("cloudActions");clear(el);if(x.kind!=="public")return;if(!user){button(el,"Sign in to contact",async()=>{q("detailDialog").close();q("accountDialog").showModal()});return}if(x.owner===user.id){button(el,"Remove listing",()=>window.HLCloud.remove(x));button(el,"Request business verification",async()=>{const url=prompt("Enter your public business website (HTTPS). Do not share private documents.");if(!url)return;const u=new URL(url);if(u.protocol!=="https:")throw Error("Enter an HTTPS website.");unwrap(await db.from("hl_verification_requests").insert({listing_id:x.id,evidence_url:u.href}));alert("Verification request submitted.")});if(x.approved)button(el,"Promote listing (test checkout)",async()=>{if(!C.paymentsEnabled)throw Error("Test checkout is not configured yet.");const {data,error}=await db.functions.invoke("hl-checkout",{body:{listing_id:x.id}});if(error)throw Error(error.message);const u=new URL(data.url);if(u.hostname!=="checkout.stripe.com")throw Error("Invalid checkout destination.");location.assign(u.href)})}else if(x.approved){button(el,"Message advertiser",async()=>{let c=unwrap(await db.from("hl_conversations").select("id").eq("listing_id",x.id).eq("buyer_id",user.id).maybeSingle());if(!c){const res=await db.from("hl_conversations").insert({listing_id:x.id,seller_id:x.owner}).select("id").single();if(res.error&&res.error.code==="23505")c=unwrap(await db.from("hl_conversations").select("id").eq("listing_id",x.id).eq("buyer_id",user.id).single());else c=unwrap(res)}q("detailDialog").close();q("inboxDialog").showModal();await inbox();await conversation(c.id)});button(el,"Report listing",async()=>{const reason=prompt("Why are you reporting this listing?");if(!reason?.trim())return;unwrap(await db.from("hl_reports").insert({listing_id:x.id,reason:reason.trim().slice(0,500)}));alert("Report submitted.")})}}
+ async showActions(x){const el=q("cloudActions");clear(el);if(x.kind!=="public")return;if(!user){button(el,"Sign in to contact",async()=>{q("detailDialog").close();q("accountDialog").showModal()});return}if(x.owner===user.id){button(el,"Remove listing",()=>window.HLCloud.remove(x));button(el,"Request business verification",async()=>{const url=prompt("Enter your public business website (HTTPS). Do not share private documents.");if(!url)return;const u=new URL(url);if(u.protocol!=="https:")throw Error("Enter an HTTPS website.");unwrap(await db.from("hl_verification_requests").insert({listing_id:x.id,evidence_url:u.href}));alert("Verification request submitted.")});if(x.approved&&C.paymentsEnabled)button(el,"Promote listing (test checkout)",async()=>{if(!C.paymentsEnabled)throw Error("Test checkout is not configured yet.");const {data,error}=await db.functions.invoke("hl-checkout",{body:{listing_id:x.id}});if(error)throw Error(error.message);const u=new URL(data.url);if(u.hostname!=="checkout.stripe.com")throw Error("Invalid checkout destination.");location.assign(u.href)})}else if(x.approved){button(el,"Message advertiser",async()=>{let c=unwrap(await db.from("hl_conversations").select("id").eq("listing_id",x.id).eq("buyer_id",user.id).maybeSingle());if(!c){const res=await db.from("hl_conversations").insert({listing_id:x.id,seller_id:x.owner}).select("id").single();if(res.error&&res.error.code==="23505")c=unwrap(await db.from("hl_conversations").select("id").eq("listing_id",x.id).eq("buyer_id",user.id).single());else c=unwrap(res)}q("detailDialog").close();q("inboxDialog").showModal();await inbox();await conversation(c.id)});button(el,"Report listing",async()=>{const reason=prompt("Why are you reporting this listing?");if(!reason?.trim())return;unwrap(await db.from("hl_reports").insert({listing_id:x.id,reason:reason.trim().slice(0,500)}));alert("Report submitted.")})}}
  };
  async function inbox(){signed();const el=q("threads");clear(el);const rows=unwrap(await db.from("hl_conversations").select("id,listing_id,created_at,hl_listings(title)").order("created_at",{ascending:false}).limit(100));if(!rows.length)add(el,"p","No conversations yet.");rows.forEach(r=>button(el,r.hl_listings?.title||"Listing conversation",()=>conversation(r.id)))}
  async function conversation(id){signed();activeConversation=id;const el=q("messages");clear(el);const rows=unwrap(await db.from("hl_messages").select("*").eq("conversation_id",id).order("created_at",{ascending:true}).limit(200));rows.forEach(r=>add(el,"p",(r.sender_id===user.id?"You: ":"Advertiser / buyer: ")+r.body+" • "+fmtDate(r.created_at),"message"));q("messageForm").hidden=false}
@@ -93,4 +99,528 @@
  db.auth.onAuthStateChange((event)=>{setTimeout(()=>run(async()=>{await refreshSession();if(event==="PASSWORD_RECOVERY"){q("recoveryForm").hidden=false;q("accountDialog").showModal()}}),0)});
  await refreshSession();setInterval(()=>{if(!document.hidden)sync().catch(()=>{});},480000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync().catch(()=>{});});q("postMode").hidden=false; q("publishMode").hidden=false; q("postNotice").textContent="Publish a moderated public advertisement when signed in, or keep a local draft. Do not share private information.";
  }catch(e){authReady=false;updateBusy(false);status("Cloud service unavailable: "+(e.message||"please retry"));console.error("HabeshaLoop cloud initialization failed")}
+})();
+/* Bundled listing assistant */
+(() => {
+  const q = (id) => document.getElementById(id);
+  const modal = document.createElement("dialog");
+  modal.id = "hlAI";
+  modal.setAttribute("aria-labelledby", "aiHeading");
+  document.body.append(modal);
+  let epoch = 0;
+  modal.onclose = () => {
+    epoch++;
+    modal.replaceChildren();
+  };
+  window.addEventListener("hl-user-change", () => {
+    modal.close();
+    if (editing?.owner) q("postDialog").close();
+  });
+  function add(parent, tag, text = "", cls = "") {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    el.className = cls;
+    parent.append(el);
+    return el;
+  }
+  function button(parent, label, fn, primary = false) {
+    const el = add(parent, "button", label, primary ? "btn" : "btn ghost");
+    el.type = "button";
+    el.onclick = fn;
+    return el;
+  }
+  function field(parent, label, value = "", options = null, rows = 0) {
+    const box = add(parent, "label", label);
+    const el = add(
+      box,
+      options ? "select" : rows ? "textarea" : "input",
+      "",
+      "field",
+    );
+    if (options) for (const entry of options) el.add(new Option(entry, entry));
+    if (rows) el.rows = rows;
+    el.value = value;
+    el.dir = "auto";
+    return el;
+  }
+  function start(title) {
+    modal.replaceChildren();
+    const heading = add(modal, "div", "", "dialog-head");
+    add(heading, "h2", title).id = "aiHeading";
+    button(heading, "Cancel", () => modal.close());
+    modal.showModal();
+    return ++epoch;
+  }
+  const tools = {
+    generate: "Generate with AI",
+    improve: "Improve My Description",
+    grammar: "Fix Grammar",
+    professional: "Make It Professional",
+    expand: "Expand Description",
+    shorten: "Shorten Description",
+    translate: "Translate Listing",
+    keywords: "Generate Keywords",
+    chat: "Ask HabeshaAI",
+  };
+  const languages = [
+    "English",
+    "Amharic",
+    "Afaan Oromoo",
+    "Tigrinya",
+    "Somali",
+    "Arabic",
+  ];
+  const styles = [
+    "Professional",
+    "Friendly",
+    "Business-oriented",
+    "Persuasive",
+    "Formal",
+    "Community-focused",
+    "Simple and easy to understand",
+    "Luxury and premium",
+  ];
+  function open(chat) {
+    if (!window.HLCloud?.user) return window.HLAuthOpen ? window.HLAuthOpen() : q("accountNav").click();
+    const current = start("✦ HabeshaAI Assistance");
+    add(modal, "h3", "Your Smart Assistant for Better Listings.");
+    add(
+      modal,
+      "p",
+      "Create, improve, and translate your listings with free AI-powered assistance.",
+      "muted",
+    );
+    const controls = add(modal, "div", "", "gridAI");
+    const mode = field(
+      controls,
+      "Task",
+      chat ? tools.chat : tools.generate,
+      Object.values(tools),
+    );
+    const style = field(controls, "Writing style", styles[0], styles);
+    const target = field(controls, "Write in", "English", languages);
+    const second = field(controls, "Also include", "One language", [
+      "One language",
+      ...languages,
+    ]);
+    const options = Array.from(q("postCat").options, (o) => o.value);
+    const category = field(
+      modal,
+      "Listing category",
+      chat ? "Help me choose" : q("postCat").value,
+      ["Help me choose", ...options],
+    );
+    const timeline = add(modal, "section");
+    timeline.setAttribute("role", "log");
+    const suggestion = add(timeline, "p", "", "pane reply");
+    const score = add(modal, "div", "", "pane");
+    const notes = field(
+      modal,
+      chat
+        ? "Ask about your listing or HabeshaLoop"
+        : "Details or existing text",
+      chat ? "" : q("description").value,
+      null,
+      4,
+    );
+    notes.maxLength = 10000;
+    notes.placeholder = "Describe your offer or answer a follow-up question…";
+    const memory = [];
+    let previousDraft = "";
+    function assess() {
+      const c = category.value;
+      const tutor = c === "Education & Tutoring";
+      const rental = ["Rentals", "Real Estate"].includes(c);
+      const service =
+        /Services|Personal Care|Businesses|Restaurants|Catering/.test(c);
+      suggestion.textContent = tutor
+        ? "What subject and level do you teach? Online or in person?"
+        : rental
+          ? "Where is the property? Include bedrooms, bathrooms, rent, utilities, parking and availability."
+          : service
+            ? "What do you offer, where, and how can customers book?"
+            : c === "Jobs"
+              ? "What are the role, duties, schedule and pay?"
+              : c === "Events"
+                ? "What is happening, when and where?"
+                : "What would you like to list? I can help choose a category or improve an existing draft.";
+      score.replaceChildren();
+      if (chat) return;
+      const text = (notes.value || previousDraft || memory.join(" ")).trim();
+      const checks = [
+        ["a descriptive title", q("title").value.trim().length >= 8],
+        ["category", options.includes(c)],
+        ["city and state", q("location").value.trim() && q("postState").value],
+        ["more details and features", text.length >= 60],
+      ];
+      if (c !== "Community")
+        checks.push([
+          "price or rate if applicable",
+          q("price").value.trim() || /[$€£]|\bfree\b/i.test(text),
+        ]);
+      if (c !== "Jobs")
+        checks.push([
+          "a relevant photo",
+          editing?.image || q("listingImage").files.length,
+        ]);
+      if (service)
+        checks.push(
+          ["service area", /serving|area|online|virtual/i.test(text)],
+          ["business hours", /hours|open|am\b|pm\b/i.test(text)],
+        );
+      if (tutor)
+        checks.push(["lesson format", /online|virtual|in.person/i.test(text)]);
+      const missing = checks.filter((x) => !x[1]).map((x) => x[0]);
+      const n = Math.round(100 * (1 - missing.length / checks.length));
+      add(score, "strong", "Draft completeness · " + n + "/100");
+      const bar = add(score, "progress");
+      bar.max = 100;
+      bar.value = n;
+      if (missing.length)
+        add(score, "p", "Consider adding " + missing.join(", ") + ".");
+      add(
+        score,
+        "small",
+        "Field coverage only. This does not assess credibility, certification or engagement. " +
+          (service
+            ? "Consider a public website and booking details in your final listing."
+            : ""),
+      );
+    }
+    assess();
+    notes.oninput = category.onchange = assess;
+    add(
+      modal,
+      "small",
+      chat
+        ? "Only your chat text and category are shared with the AI provider. Omit personal data."
+        : "Sending shares your notes, title, category, service, location and price with the AI provider. Omit personal data. Photos stay here.",
+    );
+    const actions = add(modal, "div", "", "rowAI");
+    const status = add(modal, "p");
+    status.setAttribute("role", "status");
+    const preview = add(modal, "section");
+    const go = button(actions, "Send", () => submit(false), true);
+    mode.onchange = () => {
+      go.textContent = mode.value === tools.chat ? "Send" : mode.value;
+    };
+    mode.onchange();
+    const retry = button(actions, "Try Again", () => submit(true));
+    retry.hidden = true;
+    button(actions, "Cancel", () => modal.close());
+    let last;
+    go.disabled=true;
+    controls.hidden=true;
+    go.hidden=true;
+    status.textContent="Checking AI availability…";
+    window.HLCloud.assistant({action:"availability"}).then(result=>{
+      if(current!==epoch||!modal.open)return;
+      if(!result?.available) return manual();
+      controls.hidden=false;
+      go.hidden=false;
+      go.disabled=false;
+      status.textContent="";
+    }).catch(manual);
+    function manual(){
+      if(current!==epoch||!modal.open)return;
+      status.textContent="AI is offline. Use the category prompts to write your own draft. No text is sent to an AI provider.";
+      notes.placeholder="Write your listing here…";
+      notes.maxLength=1000;
+      const use=button(actions,"Use my draft",()=>{
+        const desc=notes.value.trim();
+        if(!desc||desc.length>1000){notes.focus();return}
+        if(chat&&q("description").value&&!confirm("Replace your current draft?"))return;
+        if(options.includes(category.value)){
+          q("postCat").value=category.value;
+          syncPostService();
+        }
+        q("description").value=desc;
+        modal.close();
+        if(!q("postDialog").open)q("postBottom").click();
+        q("description").focus();
+      },true);
+      actions.prepend(use);
+      controls.remove();
+      go.remove();
+      score.hidden=chat;
+    }
+    async function submit(repeat) {
+      if (go.disabled) return;
+      const message = notes.value.trim();
+      if (!repeat && !message && !q("title").value.trim() && !memory.length) {
+        status.textContent = "Add some facts or ask a question first.";
+        return;
+      }
+      const facts = ["Category " + category.value];
+      if (!chat) facts.push(...lessonInfo());
+      if (!chat)
+        for (const [name, id] of Object.entries({
+          Title: "title",
+          Service: "postService",
+          City: "location",
+          State: "postState",
+          Price: "price",
+        })) {
+          if (q(id).value) facts.push(name + " " + q(id).value);
+        }
+      const action = Object.keys(tools).find((k) => tools[k] === mode.value);
+      if (previousDraft && message)
+        facts.push("Previous draft for editing only: " + previousDraft);
+      const body = repeat
+        ? last
+        : {
+            action,
+            style: style.value,
+            languages: [
+              ...new Set([
+                target.value,
+                ...(second.selectedIndex ? [second.value] : []),
+              ]),
+            ],
+            options,
+            facts,
+            notes: [...memory, message].join("\n"),
+          };
+      last = body;
+      go.disabled = retry.disabled = true;
+      notes.disabled = true;
+      status.textContent = "Working on your request…";
+      try {
+        const { output } = await window.HLCloud.assistant(body);
+        if (current !== epoch || !modal.open) return;
+        status.textContent = "";
+        if (output.description) previousDraft = output.description;
+        if (!repeat && message) {
+          add(timeline, "p", message, "pane mine").dir = "auto";
+          memory.push(message);
+          notes.value = "";
+        }
+        assess();
+        if (output.reply)
+          add(timeline, "p", output.reply, "pane reply").dir = "auto";
+        if (output.reply && !output.description && !output.keywords) {
+          memory.push("Question for context only: " + output.reply);
+          notes.disabled = false;
+          notes.focus();
+        }
+        preview.replaceChildren();
+        if (output.description || output.keywords) showDraft(output);
+        else timeline.lastChild.scrollIntoView({ block: "nearest" });
+      } catch (e) {
+        status.textContent = e.message;
+      } finally {
+        go.disabled = retry.disabled = notes.disabled = false;
+        retry.hidden = false;
+      }
+    }
+    function showDraft(out) {
+      add(preview, "h3", "Review your draft");
+      add(
+        preview,
+        "p",
+        "Verify every fact and translation. Only the description and any fields you select will transfer. Nothing is published here.",
+      );
+      const fields = {};
+      const labels = {
+        title: "Title",
+        description: "Description",
+        short: "Short description",
+        features: "Features and benefits",
+        category: "Suggested category",
+        subcategory: "Suggested subcategory",
+        keywords: "Keywords and tags",
+        cta: "Call to action",
+        seo: "SEO summary",
+      };
+      for (const [key, label] of Object.entries(labels))
+        if (out[key])
+          fields[key] = field(
+            preview,
+            label,
+            out[key],
+            key === "category" ? options : null,
+            key === "description" ? 7 : 2,
+          );
+      const include = {};
+      for (const key of ["title", "category", "keywords"])
+        if (fields[key]) {
+          const box = add(
+            preview,
+            "label",
+            " Include " + labels[key].toLowerCase(),
+          );
+          include[key] = document.createElement("input");
+          include[key].type = "checkbox";
+          box.prepend(include[key]);
+          include[key].checked = !fields.description && key === "keywords";
+        }
+      const row = add(preview, "div", "", "rowAI");
+      const feedback = add(preview, "p");
+      feedback.setAttribute("role", "status");
+      button(
+        row,
+        fields.description ? "Use This Description" : "Append keywords",
+        () => {
+          if (current !== epoch || !window.HLCloud?.user) return;
+          const desc = [
+            fields.description?.value ?? q("description").value,
+            include.keywords?.checked ? fields.keywords.value : "",
+          ]
+            .filter(Boolean)
+            .join("\n");
+          if (
+            !desc.trim() ||
+            desc.length > 1000 ||
+            (include.title?.checked && fields.title.value.length > 80)
+          ) {
+            feedback.textContent =
+              "Use up to 80 title characters and 1–1,000 description characters.";
+            return;
+          }
+          if (
+            chat &&
+            q("description").value &&
+            !confirm("Replace the current form description?")
+          )
+            return;
+          if (include.title?.checked) q("title").value = fields.title.value;
+          if (include.category?.checked) {
+            q("postCat").value = fields.category.value;
+            syncPostService();
+            if (
+              fields.subcategory?.value &&
+              Array.from(q("postService").options).some(
+                (o) => o.value === fields.subcategory.value,
+              )
+            )
+              q("postService").value = fields.subcategory.value;
+          }
+          q("description").value = desc;
+          modal.close();
+          if (!q("postDialog").open) q("postBottom").click();
+          q("description").focus();
+        },
+        true,
+      );
+      button(row, "Regenerate", () => submit(true));
+      button(row, "Edit", () => {
+        const f = fields.description || fields.keywords;
+        f.focus();
+        f.select();
+      });
+      button(row, "Copy", async () => {
+        try {
+          await navigator.clipboard.writeText(
+            Object.values(fields)
+              .map((f) => f.value)
+              .join("\n\n"),
+          );
+          feedback.textContent = "Copied.";
+        } catch {
+          feedback.textContent = "Select the text and copy manually.";
+        }
+      });
+      button(row, "Cancel", () => modal.close());
+      preview.scrollIntoView({ block: "start" });
+    }
+  }
+  q("aiStart").onclick = () => open(false);
+  q("aiChat").onclick = () => open(true);
+  q("aiManage").onclick = async () => {
+    const current = start("HabeshaAI administration");
+    const status = add(modal, "p", "Loading…");
+    status.setAttribute("role", "status");
+    const panel = add(modal, "div");
+    async function refresh(settings) {
+      try {
+        const data = await window.HLCloud.assistant(
+          settings ? { action: "settings", settings } : { action: "stats" },
+        );
+        if (epoch !== current) return;
+        panel.replaceChildren();
+        status.textContent = settings ? "Settings saved." : "";
+        const cfg = data.settings;
+        add(
+          panel,
+          "p",
+          cfg.provider +
+            " · " +
+            (data.configured
+              ? "Key configured"
+              : "Provider unavailable or model disallowed") +
+            " · " +
+            (data.last
+              ? data.last.result + " at " + data.last.time
+              : "No requests yet"),
+        );
+        const stats = add(panel, "div", "", "gridAI");
+        for (const [name, k] of Object.entries({
+          "All requests": "total",
+          "Today (UTC)": "today",
+          "This month": "month",
+          "Active users this month": "active_month",
+          Generated: "generated",
+          Translations: "translations",
+          Failed: "failed",
+          "Blocked outputs": "blocked",
+          Tokens: "tokens",
+        }))
+          add(stats, "div", name + " · " + data[k], "pane");
+        add(
+          panel,
+          "p",
+          "Estimated API cost $" + data.estimatedUSD + " · Free-only mode",
+        );
+        add(
+          panel,
+          "p",
+          Object.entries(data.features || {})
+            .sort((a, b) => b[1] - a[1])
+            .map(([k, n]) => k + " " + n)
+            .join(" · "),
+        );
+        const form = add(panel, "form");
+        const enabled = field(form, "Enable AI");
+        enabled.type = "checkbox";
+        enabled.checked = cfg.enabled;
+        enabled.className = "";
+        const inputs = {
+          provider: field(form, "Provider", cfg.provider, [
+            "openrouter",
+            "groq",
+          ]),
+          model: field(form, "Free model ID", cfg.model),
+        };
+        const grid = add(form, "div", "", "gridAI");
+        for (const [key, [label, min, max]] of Object.entries({
+          per_minute: ["Per user per minute", 1, 30],
+          per_day: ["Per user per day", 1, 500],
+          platform_day: ["Platform daily", 1, 50000],
+          platform_month: ["Platform monthly", 1, 500000],
+          input_chars: ["Input characters", 500, 10000],
+          output_tokens: ["Output tokens", 300, 4000],
+        })) {
+          const el = (inputs[key] = field(grid, label, cfg[key]));
+          el.type = "number";
+          el.required = true;
+          el.min = min;
+          el.max = max;
+        }
+        const save = add(form, "button", "Save settings", "btn");
+        form.onsubmit = async (e) => {
+          e.preventDefault();
+          save.disabled = true;
+          const next = { enabled: enabled.checked };
+          for (const [k, v] of Object.entries(inputs))
+            next[k] = v.type === "number" ? v.valueAsNumber : v.value.trim();
+          await refresh(next);
+          save.disabled = false;
+        };
+      } catch (e) {
+        status.textContent = e.message;
+        status.scrollIntoView();
+      }
+    }
+    await refresh();
+  };
 })();

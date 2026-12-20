@@ -17,3 +17,7 @@ POST /functions/v1/hl-ai with Supabase session bearer and JSON. For writing, sen
 ## Checks
 
 Run node --test tests/api.test.mjs and python tests/browser.py with Playwright and Chromium installed (optional CHROME executable path). Execute tests/ai.sql on an isolated Supabase-compatible database with the schema installed. Tests use isolated fixtures and cannot establish live model quality, production credentials, or hosted payment behavior. Content screening and numeric comparisons can miss errors or reject valid text. Moderation and owner review remain necessary.
+
+## Existing Render service
+
+Run `node bundle-assistant.mjs` after changing assistant.js or assistant.css and commit the updated cloud.js and index.html together. Render currently publishes the bundled files. Google visibility follows Supabase Auth provider availability. The authenticated AI availability check returns only a boolean. Without a configured and enabled provider, users can use category guidance and write their own drafts. It makes no generation request in that mode. Checkout remains test-only and hidden until configured.

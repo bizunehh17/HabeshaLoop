@@ -32,6 +32,8 @@ function fixture({
           role: "authenticated",
           is_anonymous: anonymous,
         });
+      if (url.includes("/hl_ai_config?"))
+        return Response.json([{enabled:true,provider:"openrouter",model}]);
       if (data.op === "reserve")
         return Response.json(
           quota
@@ -123,3 +125,12 @@ test("language routing and private metrics", async () => {
     assert(!JSON.stringify(f.calls.at(-1)).includes("Algebra"));
   }
 });
+
+test("availability reveals only readiness, never credentials, without using quota", async()=>{
+  for(const [model,available] of [["openrouter/free",true],["paid",false]]){
+    const f=fixture({model})
+    const result=await f.run({action:"availability"})
+    assert.deepEqual(await result.json(),{available})
+    assert.equal(f.calls.length,2)
+  }
+})

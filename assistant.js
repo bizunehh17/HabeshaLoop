@@ -78,7 +78,7 @@
     "Luxury and premium",
   ];
   function open(chat) {
-    if (!window.HLCloud?.user) return window.HLAuthOpen?.();
+    if (!window.HLCloud?.user) return window.HLAuthOpen ? window.HLAuthOpen() : q("accountNav").click();
     const current = start("✦ HabeshaAI Assistance");
     add(modal, "h3", "Your Smart Assistant for Better Listings.");
     add(
@@ -206,6 +206,41 @@
     retry.hidden = true;
     button(actions, "Cancel", () => modal.close());
     let last;
+    go.disabled=true;
+    controls.hidden=true;
+    go.hidden=true;
+    status.textContent="Checking AI availability…";
+    window.HLCloud.assistant({action:"availability"}).then(result=>{
+      if(current!==epoch||!modal.open)return;
+      if(!result?.available) return manual();
+      controls.hidden=false;
+      go.hidden=false;
+      go.disabled=false;
+      status.textContent="";
+    }).catch(manual);
+    function manual(){
+      if(current!==epoch||!modal.open)return;
+      status.textContent="AI is offline. Use the category prompts to write your own draft. No text is sent to an AI provider.";
+      notes.placeholder="Write your listing here…";
+      notes.maxLength=1000;
+      const use=button(actions,"Use my draft",()=>{
+        const desc=notes.value.trim();
+        if(!desc||desc.length>1000){notes.focus();return}
+        if(chat&&q("description").value&&!confirm("Replace your current draft?"))return;
+        if(options.includes(category.value)){
+          q("postCat").value=category.value;
+          syncPostService();
+        }
+        q("description").value=desc;
+        modal.close();
+        if(!q("postDialog").open)q("postBottom").click();
+        q("description").focus();
+      },true);
+      actions.prepend(use);
+      controls.remove();
+      go.remove();
+      score.hidden=chat;
+    }
     async function submit(repeat) {
       if (go.disabled) return;
       const message = notes.value.trim();
@@ -214,6 +249,7 @@
         return;
       }
       const facts = ["Category " + category.value];
+      if (!chat) facts.push(...lessonInfo());
       if (!chat)
         for (const [name, id] of Object.entries({
           Title: "title",

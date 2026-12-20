@@ -193,6 +193,15 @@ export function handler(env, request) {
         if (!res.ok) throw Error();
         return res.json();
       };
+      if (b.action === "availability") {
+        const result = await request(base + "/rest/v1/hl_ai_config?select=enabled,provider,model&singleton=eq.true", {
+          headers: {apikey:key, Authorization:"Bearer "+key},
+          signal:AbortSignal.timeout(6000)
+        });
+        if (!result.ok) return fail("offline",503);
+        const [config] = await result.json();
+        return send({available:config?.enabled===true && !!provider(config,env)});
+      }
       if (b.action === "edit") {
         const d = b.data;
         if (

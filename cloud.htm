@@ -1,0 +1,420 @@
+<html>
+
+<head>
+<meta http-equiv=Content-Type content="text/html; charset=windows-1252">
+<meta name=Generator content="Microsoft Word 15 (filtered)">
+<style>
+<!--
+ /* Font Definitions */
+ @font-face
+	{font-family:"Cambria Math";
+	panose-1:2 4 5 3 5 4 6 3 2 4;}
+@font-face
+	{font-family:Aptos;
+	panose-1:2 11 0 4 2 2 2 2 2 4;}
+ /* Style Definitions */
+ p.MsoNormal, li.MsoNormal, div.MsoNormal
+	{margin-top:0in;
+	margin-right:0in;
+	margin-bottom:8.0pt;
+	margin-left:0in;
+	line-height:115%;
+	font-size:12.0pt;
+	font-family:"Aptos",sans-serif;}
+.MsoChpDefault
+	{font-size:12.0pt;
+	font-family:"Aptos",sans-serif;}
+.MsoPapDefault
+	{margin-bottom:8.0pt;
+	line-height:115%;}
+@page WordSection1
+	{size:8.5in 11.0in;
+	margin:1.0in 1.0in 1.0in 1.0in;}
+div.WordSection1
+	{page:WordSection1;}
+-->
+</style>
+
+</head>
+
+<body lang=EN-US style='word-wrap:break-word'>
+
+<div class=WordSection1>
+
+<p class=MsoNormal>&nbsp;</p>
+
+<p class=MsoNormal>/* HabeshaLoop cloud client. Only the public Supabase URL
+and publishable key belong here. */</p>
+
+<p class=MsoNormal>(async()=&gt;{</p>
+
+<p class=MsoNormal> const q=id=&gt;document.getElementById(id),
+C=window.HL_CONFIG||{},
+status=(s)=&gt;{q(&quot;cloudStatus&quot;).textContent=s;};</p>
+
+<p class=MsoNormal> const add=(el,tag,s,cls)=&gt;{const
+n=document.createElement(tag);n.textContent=s;if(cls)n.className=cls;el.append(n);return
+n};</p>
+
+<p class=MsoNormal> const button=(el,label,fn)=&gt;{const
+b=add(el,&quot;button&quot;,label,&quot;btn
+ghost&quot;);b.type=&quot;button&quot;;b.onclick=()=&gt;run(fn);return b};</p>
+
+<p class=MsoNormal> const run=async fn=&gt;{try{await fn()}catch(e){status(e.message||&quot;Request
+failed.&quot;);alert(e.message||&quot;Request failed. Try again.&quot;)}};</p>
+
+<p class=MsoNormal> let
+authMode=&quot;signin&quot;,authReady=false,authBusy=false,confirmationPending=false;</p>
+
+<p class=MsoNormal> function updateAuthMode(mode,{keepNotice=false}={}){</p>
+
+<p class=MsoNormal>  
+authMode=mode===&quot;signup&quot;?&quot;signup&quot;:&quot;signin&quot;;const
+signup=authMode===&quot;signup&quot;;</p>
+
+<p class=MsoNormal>   q(&quot;authTitle&quot;).textContent=signup?&quot;Create
+your HabeshaLoop account&quot;:&quot;Sign in to HabeshaLoop&quot;;</p>
+
+<p class=MsoNormal>  
+q(&quot;signinTab&quot;).setAttribute(&quot;aria-pressed&quot;,String(!signup));q(&quot;signupTab&quot;).setAttribute(&quot;aria-pressed&quot;,String(signup));</p>
+
+<p class=MsoNormal>  
+q(&quot;passwordLabel&quot;).textContent=signup?&quot;Password (minimum 8
+characters)&quot;:&quot;Password&quot;;</p>
+
+<p class=MsoNormal>  
+q(&quot;authPassword&quot;).autocomplete=signup?&quot;new-password&quot;:&quot;current-password&quot;;q(&quot;authPassword&quot;).minLength=signup?8:1;</p>
+
+<p class=MsoNormal>  
+q(&quot;authPassword&quot;).value=&quot;&quot;;q(&quot;confirmPassword&quot;).value=&quot;&quot;;</p>
+
+<p class=MsoNormal>  
+q(&quot;confirmPasswordRow&quot;).hidden=!signup;q(&quot;confirmPassword&quot;).disabled=!signup;q(&quot;confirmPassword&quot;).required=signup;q(&quot;confirmPassword&quot;).minLength=8;</p>
+
+<p class=MsoNormal>   q(&quot;authSubmit&quot;).textContent=signup?&quot;Create
+account&quot;:&quot;Sign in&quot;;q(&quot;resetPassword&quot;).hidden=signup;</p>
+
+<p class=MsoNormal>  
+q(&quot;resendConfirmation&quot;).hidden=signup||!confirmationPending;</p>
+
+<p class=MsoNormal>  
+q(&quot;authSwitchText&quot;).textContent=signup?&quot;Already have an
+account?&quot;:&quot;New to HabeshaLoop?&quot;;</p>
+
+<p class=MsoNormal>  
+q(&quot;authSwitchBtn&quot;).textContent=signup?&quot;Sign
+in&quot;:&quot;Create an account&quot;;</p>
+
+<p class=MsoNormal>  
+if(!keepNotice){q(&quot;authNotice&quot;).hidden=true;q(&quot;authNotice&quot;).textContent=&quot;&quot;}</p>
+
+<p class=MsoNormal> }</p>
+
+<p class=MsoNormal> function
+note(message){q(&quot;authNotice&quot;).textContent=message;q(&quot;authNotice&quot;).hidden=false;}</p>
+
+<p class=MsoNormal> function updateBusy(busy){authBusy=busy;for(const id of
+[&quot;authSubmit&quot;,&quot;resetPassword&quot;,&quot;resendConfirmation&quot;]){q(id).disabled=!authReady||busy;}q(&quot;authSubmit&quot;).classList.toggle(&quot;auth-loading&quot;,busy);q(&quot;authSubmit&quot;).textContent=busy?&quot;Please
+wait…&quot;:authMode===&quot;signup&quot;?&quot;Create account&quot;:&quot;Sign
+in&quot;;}</p>
+
+<p class=MsoNormal> function
+openAuth(mode=&quot;signin&quot;){if(!window.HLUser)updateAuthMode(mode,{keepNotice:mode===&quot;signin&quot;&amp;&amp;confirmationPending});if(!q(&quot;accountDialog&quot;).open)q(&quot;accountDialog&quot;).showModal();}</p>
+
+<p class=MsoNormal> window.HLAuthOpen=openAuth;</p>
+
+<p class=MsoNormal> q(&quot;accountNav&quot;).onclick=()=&gt;openAuth(&quot;signin&quot;);q(&quot;signupNav&quot;).onclick=()=&gt;openAuth(&quot;signup&quot;);</p>
+
+<p class=MsoNormal> q(&quot;signinTab&quot;).onclick=()=&gt;{if(!authBusy)updateAuthMode(&quot;signin&quot;,{keepNotice:confirmationPending})};</p>
+
+<p class=MsoNormal> q(&quot;signupTab&quot;).onclick=()=&gt;{if(!authBusy)updateAuthMode(&quot;signup&quot;)};</p>
+
+<p class=MsoNormal> q(&quot;authSwitchBtn&quot;).onclick=()=&gt;{if(!authBusy)updateAuthMode(authMode===&quot;signup&quot;?&quot;signin&quot;:&quot;signup&quot;,{keepNotice:authMode===&quot;signup&quot;&amp;&amp;confirmationPending})};</p>
+
+<p class=MsoNormal> updateAuthMode(&quot;signin&quot;);updateBusy(false);</p>
+
+<p class=MsoNormal> if(!C.url||!C.key){status(&quot;Cloud setup is not
+connected. Local browsing remains available.&quot;);return;}</p>
+
+<p class=MsoNormal> try {</p>
+
+<p class=MsoNormal> const {createClient}=await
+import(&quot;https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/+esm&quot;);</p>
+
+<p class=MsoNormal> const
+db=createClient(C.url,C.key,{auth:{storageKey:&quot;habeshaloop-auth-v1&quot;,flowType:&quot;pkce&quot;}});let
+user=null, admin=false, activeConversation=null, generation=0;</p>
+
+<p class=MsoNormal> const unwrap=({data,error})=&gt;{if(error)throw
+Error(error.message);return data};</p>
+
+<p class=MsoNormal> const root=()=&gt;location.origin+location.pathname;</p>
+
+<p class=MsoNormal> const
+signed=()=&gt;{if(!user){openAuth(&quot;signin&quot;);throw Error(&quot;Please
+sign in first.&quot;)}return user};</p>
+
+<p class=MsoNormal> const clear=el=&gt;el.replaceChildren();</p>
+
+<p class=MsoNormal> const fmtDate=d=&gt;new Date(d).toLocaleString();</p>
+
+<p class=MsoNormal> const profile=async()=&gt;{if(!user)return;const
+p=unwrap(await
+db.from(&quot;hl_profiles&quot;).select(&quot;display_name&quot;).eq(&quot;user_id&quot;,user.id).maybeSingle());q(&quot;profileName&quot;).value=p?.display_name||&quot;&quot;;};</p>
+
+<p class=MsoNormal> async function imageUrl(path){if(!path)return
+&quot;&quot;;const {data,error}=await
+db.storage.from(&quot;habeshaloop-images&quot;).createSignedUrl(path,600);return
+error?&quot;&quot;:data?.signedUrl||&quot;&quot;;}</p>
+
+<p class=MsoNormal> async function sync(){const seq=++generation;const rows=unwrap(await
+db.from(&quot;hl_listings&quot;).select(&quot;*,hl_reviews(status,verified)&quot;).order(&quot;created_at&quot;,{ascending:false}).limit(250));</p>
+
+<p class=MsoNormal> const promos=unwrap(await
+db.from(&quot;hl_promotions&quot;).select(&quot;listing_id,expires_at&quot;).gt(&quot;expires_at&quot;,new
+Date().toISOString()).limit(250));</p>
+
+<p class=MsoNormal> const savedRows=user?unwrap(await
+db.from(&quot;hl_saved&quot;).select(&quot;listing_id&quot;).eq(&quot;user_id&quot;,user.id)):[];if(seq!==generation)return;</p>
+
+<p class=MsoNormal> const
+visible=rows.filter(r=&gt;r.hl_reviews?.status===&quot;approved&quot;||r.owner_id===user?.id).map(async
+r=&gt;({id:r.id,title:r.title,category:r.category,serviceType:r.service_type||null,city:r.city+&quot;,
+&quot;+r.state,state:r.state,price:r.price,desc:r.description,created:Date.parse(r.created_at),kind:&quot;public&quot;,owner:r.owner_id,approved:r.hl_reviews?.status===&quot;approved&quot;,verified:!!r.hl_reviews?.verified,premium:promos.some(p=&gt;p.listing_id===r.id),image:await
+imageUrl(r.image_path)}));const listings=await Promise.all(visible);if(seq!==generation)return;window.HLCloudRows=listings;window.HLCloudSaved=new
+Set(savedRows.map(x=&gt;x.listing_id));cities();render();}</p>
+
+<p class=MsoNormal> async function refreshSession(){const res=await
+db.auth.getSession();if(res.error)throw res.error;const
+nextUser=res.data.session?.user||null;if(user?.id!==nextUser?.id){++generation;window.HLCloudRows=[];window.HLCloudSaved=new
+Set();activeConversation=null;q(&quot;messages&quot;).replaceChildren();q(&quot;threads&quot;).replaceChildren();q(&quot;messageForm&quot;).hidden=true;cities();render();}user=nextUser;admin=false;window.HLUser=user;
+q(&quot;authGuest&quot;).hidden=!!user;q(&quot;authForm&quot;).hidden=!!user;q(&quot;signupNav&quot;).hidden=!!user;q(&quot;googleSignIn&quot;).hidden=!!user||!C.googleEnabled;q(&quot;googleSignIn&quot;).disabled=!C.googleEnabled;q(&quot;googleSignIn&quot;).textContent=C.googleEnabled?&quot;Continue
+with Google&quot;:&quot;Google login (setup
+pending)&quot;;q(&quot;accountPanel&quot;).hidden=!user;q(&quot;inboxNav&quot;).hidden=!user;q(&quot;accountNav&quot;).textContent=user?&quot;My
+account&quot;:&quot;Sign in&quot;;q(&quot;accountEmail&quot;).textContent=user?.email||&quot;&quot;;if(user){q(&quot;authTitle&quot;).textContent=&quot;My
+HabeshaLoop account&quot;;confirmationPending=false;}else
+if(q(&quot;authTitle&quot;).textContent===&quot;My HabeshaLoop
+account&quot;){updateAuthMode(&quot;signin&quot;);}q(&quot;cloudStatus&quot;).textContent=user?&quot;Signed
+in.&quot;: &quot;Browse public ads or sign in to post.&quot;;if(user){admin=!!unwrap(await
+db.from(&quot;hl_admins&quot;).select(&quot;user_id&quot;).eq(&quot;user_id&quot;,user.id).maybeSingle());await
+profile()}q(&quot;adminNav&quot;).hidden=!admin;await sync()}</p>
+
+<p class=MsoNormal> authReady=true;updateBusy(false);</p>
+
+<p class=MsoNormal> q(&quot;authForm&quot;).onsubmit=async
+e=&gt;{e.preventDefault();if(authBusy||!authReady)return;const
+email=q(&quot;authEmail&quot;).value.trim(),password=q(&quot;authPassword&quot;).value,signup=authMode===&quot;signup&quot;;if(signup&amp;&amp;(password.length&lt;8||password!==q(&quot;confirmPassword&quot;).value)){note(&quot;Passwords
+must match and contain at least eight
+characters.&quot;);return}updateBusy(true);try{</p>
+
+<p class=MsoNormal>   if(signup){const r=unwrap(await
+db.auth.signUp({email,password,options:{emailRedirectTo:root()}}));q(&quot;authPassword&quot;).value=&quot;&quot;;q(&quot;confirmPassword&quot;).value=&quot;&quot;;</p>
+
+<p class=MsoNormal>     if(r.session){await
+refreshSession();status(&quot;Account created. You are signed
+in.&quot;);}else{confirmationPending=true;updateAuthMode(&quot;signin&quot;);note(&quot;Check
+your email for a confirmation link. After confirming your email, return here
+and sign in. If you already have an account, sign in
+normally.&quot;);q(&quot;resendConfirmation&quot;).hidden=false;status(&quot;Account
+confirmation is required.&quot;);}</p>
+
+<p class=MsoNormal>   }else{unwrap(await
+db.auth.signInWithPassword({email,password}));q(&quot;authPassword&quot;).value=&quot;&quot;;confirmationPending=false;q(&quot;authNotice&quot;).hidden=true;await
+refreshSession();status(&quot;Signed in successfully.&quot;);}</p>
+
+<p class=MsoNormal> }catch(e){note(e.message||&quot;Unable to complete your
+request. Please try again.&quot;)}finally{updateBusy(false)}};</p>
+
+<p class=MsoNormal> q(&quot;resendConfirmation&quot;).onclick=async()=&gt;{if(authBusy||!authReady)return;const
+email=q(&quot;authEmail&quot;).value.trim();if(!email){note(&quot;Enter the
+email address you used to sign
+up.&quot;);return}updateBusy(true);try{unwrap(await db.auth.resend({type:&quot;signup&quot;,email,options:{emailRedirectTo:root()}}));note(&quot;If
+confirmation is still required, a new email will be sent. Check your spam
+folder too.&quot;);}catch(e){note(e.message||&quot;Could not resend
+confirmation.&quot;);}finally{updateBusy(false)}};</p>
+
+<p class=MsoNormal> q(&quot;googleSignIn&quot;).onclick=()=&gt;run(async()=&gt;{if(!C.googleEnabled)throw
+Error(&quot;Google OAuth is not configured.&quot;);unwrap(await
+db.auth.signInWithOAuth({provider:&quot;google&quot;,options:{redirectTo:root()}}))});</p>
+
+<p class=MsoNormal> q(&quot;logout&quot;).onclick=()=&gt;run(async()=&gt;{unwrap(await
+db.auth.signOut());confirmationPending=false;updateAuthMode(&quot;signin&quot;);await
+refreshSession();status(&quot;Signed out. You can sign in or create an
+account.&quot;)});</p>
+
+<p class=MsoNormal> if(q(&quot;deleteAccount&quot;))q(&quot;deleteAccount&quot;).onclick=()=&gt;run(async()=&gt;{signed();if(prompt(&quot;To
+permanently delete your account, listings, messages and saved cloud data, type
+DELETE MY ACCOUNT&quot;)!==&quot;DELETE MY ACCOUNT&quot;)return;q(&quot;deleteAccount&quot;).disabled=true;try{const
+result=await
+db.functions.invoke(&quot;hl-delete-account&quot;,{body:{confirmation:&quot;DELETE
+MY ACCOUNT&quot;}});if(result.error||result.data?.deleted!==true)throw
+Error(&quot;Account deletion did not complete. Please try again.&quot;);await
+db.auth.signOut({scope:&quot;local&quot;});window.HLCloudRows=[];window.HLCloudSaved=new
+Set();activeConversation=null;await refreshSession();status(&quot;Your account
+was deleted.&quot;);}finally{q(&quot;deleteAccount&quot;).disabled=false;}});</p>
+
+<p class=MsoNormal> q(&quot;profileForm&quot;).onsubmit=e=&gt;{e.preventDefault();run(async()=&gt;{signed();const
+name=q(&quot;profileName&quot;).value.trim();if(!name)return;const
+existing=unwrap(await
+db.from(&quot;hl_profiles&quot;).select(&quot;user_id&quot;).eq(&quot;user_id&quot;,user.id).maybeSingle());unwrap(existing?await
+db.from(&quot;hl_profiles&quot;).update({display_name:name}).eq(&quot;user_id&quot;,user.id):await
+db.from(&quot;hl_profiles&quot;).insert({user_id:user.id,display_name:name}));status(&quot;Profile
+saved.&quot;);})};</p>
+
+<p class=MsoNormal> q(&quot;resetPassword&quot;).onclick=()=&gt;run(async()=&gt;{const
+email=q(&quot;authEmail&quot;).value.trim();if(!email)throw Error(&quot;Enter
+your email address.&quot;);unwrap(await
+db.auth.resetPasswordForEmail(email,{redirectTo:root()}));status(&quot;If the
+address is registered, a recovery email will be sent.&quot;)});</p>
+
+<p class=MsoNormal> q(&quot;recoveryForm&quot;).onsubmit=e=&gt;{e.preventDefault();run(async()=&gt;{unwrap(await
+db.auth.updateUser({password:q(&quot;newPassword&quot;).value}));q(&quot;newPassword&quot;).value=&quot;&quot;;q(&quot;recoveryForm&quot;).hidden=true;await
+refreshSession();status(&quot;Password updated.&quot;)})};</p>
+
+<p class=MsoNormal> window.HLCloud={</p>
+
+<p class=MsoNormal> get user(){return user},</p>
+
+<p class=MsoNormal> async publish(data,file){signed();let
+path=null;if(file){if(![&quot;image/jpeg&quot;,&quot;image/png&quot;,&quot;image/webp&quot;].includes(file.type)||file.size&gt;5242880)throw
+Error(&quot;Choose a JPEG, PNG or WebP up to 5
+MB.&quot;);path=user.id+&quot;/&quot;+crypto.randomUUID()+&quot;.&quot;+({
+&quot;image/jpeg&quot;:&quot;jpg&quot;,&quot;image/png&quot;:&quot;png&quot;,&quot;image/webp&quot;:&quot;webp&quot;}[file.type]);unwrap(await
+db.storage.from(&quot;habeshaloop-images&quot;).upload(path,file,{upsert:false,contentType:file.type}));}const
+result=await
+db.from(&quot;hl_listings&quot;).insert({title:data.title,category:data.category,service_type:data.serviceType||null,state:data.state,city:data.city.replace(/,\s*[A-Z]{2}\s*$/,&quot;&quot;),price:data.price,description:data.desc,image_path:path});if(result.error){if(path)await
+db.storage.from(&quot;habeshaloop-images&quot;).remove([path]);throw
+Error(result.error.message)}await sync();status(&quot;Listing submitted for
+moderation.&quot;);},</p>
+
+<p class=MsoNormal> async
+save(id){signed();if(window.HLCloudSaved.has(id))unwrap(await
+db.from(&quot;hl_saved&quot;).delete().eq(&quot;user_id&quot;,user.id).eq(&quot;listing_id&quot;,id));else
+unwrap(await db.from(&quot;hl_saved&quot;).insert({listing_id:id}));await sync()},</p>
+
+<p class=MsoNormal> async remove(x){signed();if(x.owner!==user.id)throw
+Error(&quot;You do not own this listing.&quot;);if(!confirm(&quot;Remove this
+public listing?&quot;))return;const row=unwrap(await
+db.from(&quot;hl_listings&quot;).select(&quot;image_path&quot;).eq(&quot;id&quot;,x.id).single());unwrap(await
+db.from(&quot;hl_listings&quot;).delete().eq(&quot;id&quot;,x.id));if(row.image_path)await
+db.storage.from(&quot;habeshaloop-images&quot;).remove([row.image_path]);q(&quot;detailDialog&quot;).close();await
+sync()},</p>
+
+<p class=MsoNormal> async showActions(x){const
+el=q(&quot;cloudActions&quot;);clear(el);if(x.kind!==&quot;public&quot;)return;if(!user){button(el,&quot;Sign
+in to
+contact&quot;,async()=&gt;{q(&quot;detailDialog&quot;).close();q(&quot;accountDialog&quot;).showModal()});return}if(x.owner===user.id){button(el,&quot;Remove
+listing&quot;,()=&gt;window.HLCloud.remove(x));button(el,&quot;Request business
+verification&quot;,async()=&gt;{const url=prompt(&quot;Enter your public
+business website (HTTPS). Do not share private documents.&quot;);if(!url)return;const
+u=new URL(url);if(u.protocol!==&quot;https:&quot;)throw Error(&quot;Enter an
+HTTPS website.&quot;);unwrap(await
+db.from(&quot;hl_verification_requests&quot;).insert({listing_id:x.id,evidence_url:u.href}));alert(&quot;Verification
+request submitted.&quot;)});if(x.approved)button(el,&quot;Promote listing (test
+checkout)&quot;,async()=&gt;{if(!C.paymentsEnabled)throw Error(&quot;Test
+checkout is not configured yet.&quot;);const {data,error}=await
+db.functions.invoke(&quot;hl-checkout&quot;,{body:{listing_id:x.id}});if(error)throw
+Error(error.message);const u=new URL(data.url);if(u.hostname!==&quot;checkout.stripe.com&quot;)throw
+Error(&quot;Invalid checkout destination.&quot;);location.assign(u.href)})}else
+if(x.approved){button(el,&quot;Message advertiser&quot;,async()=&gt;{let
+c=unwrap(await
+db.from(&quot;hl_conversations&quot;).select(&quot;id&quot;).eq(&quot;listing_id&quot;,x.id).eq(&quot;buyer_id&quot;,user.id).maybeSingle());if(!c){const
+res=await db.from(&quot;hl_conversations&quot;).insert({listing_id:x.id,seller_id:x.owner}).select(&quot;id&quot;).single();if(res.error&amp;&amp;res.error.code===&quot;23505&quot;)c=unwrap(await
+db.from(&quot;hl_conversations&quot;).select(&quot;id&quot;).eq(&quot;listing_id&quot;,x.id).eq(&quot;buyer_id&quot;,user.id).single());else
+c=unwrap(res)}q(&quot;detailDialog&quot;).close();q(&quot;inboxDialog&quot;).showModal();await
+inbox();await conversation(c.id)});button(el,&quot;Report
+listing&quot;,async()=&gt;{const reason=prompt(&quot;Why are you reporting this
+listing?&quot;);if(!reason?.trim())return;unwrap(await
+db.from(&quot;hl_reports&quot;).insert({listing_id:x.id,reason:reason.trim().slice(0,500)}));alert(&quot;Report
+submitted.&quot;)})}}</p>
+
+<p class=MsoNormal> };</p>
+
+<p class=MsoNormal> async function inbox(){signed();const
+el=q(&quot;threads&quot;);clear(el);const rows=unwrap(await
+db.from(&quot;hl_conversations&quot;).select(&quot;id,listing_id,created_at,hl_listings(title)&quot;).order(&quot;created_at&quot;,{ascending:false}).limit(100));if(!rows.length)add(el,&quot;p&quot;,&quot;No
+conversations
+yet.&quot;);rows.forEach(r=&gt;button(el,r.hl_listings?.title||&quot;Listing
+conversation&quot;,()=&gt;conversation(r.id)))}</p>
+
+<p class=MsoNormal> async function
+conversation(id){signed();activeConversation=id;const
+el=q(&quot;messages&quot;);clear(el);const rows=unwrap(await
+db.from(&quot;hl_messages&quot;).select(&quot;*&quot;).eq(&quot;conversation_id&quot;,id).order(&quot;created_at&quot;,{ascending:true}).limit(200));rows.forEach(r=&gt;add(el,&quot;p&quot;,(r.sender_id===user.id?&quot;You:
+&quot;:&quot;Advertiser / buyer: &quot;)+r.body+&quot; •
+&quot;+fmtDate(r.created_at),&quot;message&quot;));q(&quot;messageForm&quot;).hidden=false}</p>
+
+<p class=MsoNormal> q(&quot;inboxNav&quot;).onclick=()=&gt;run(async()=&gt;{q(&quot;inboxDialog&quot;).showModal();q(&quot;messages&quot;).replaceChildren();q(&quot;messageForm&quot;).hidden=true;await
+inbox()});</p>
+
+<p class=MsoNormal> q(&quot;refreshInbox&quot;).onclick=()=&gt;run(async()=&gt;{await
+inbox();if(activeConversation)await conversation(activeConversation)});</p>
+
+<p class=MsoNormal> q(&quot;messageForm&quot;).onsubmit=e=&gt;{e.preventDefault();run(async()=&gt;{signed();const
+body=q(&quot;messageText&quot;).value.trim();if(!body||!activeConversation)return;unwrap(await
+db.from(&quot;hl_messages&quot;).insert({conversation_id:activeConversation,body}));q(&quot;messageText&quot;).value=&quot;&quot;;await
+conversation(activeConversation)})};</p>
+
+<p class=MsoNormal> async function moderation(){if(!admin)throw
+Error(&quot;Administrator access required.&quot;);const
+el=q(&quot;moderationList&quot;);clear(el);const rows=unwrap(await
+db.from(&quot;hl_listings&quot;).select(&quot;*,hl_reviews(status,verified)&quot;).order(&quot;created_at&quot;,{ascending:false}).limit(200));const
+requests=unwrap(await db.from(&quot;hl_verification_requests&quot;).select(&quot;*&quot;).limit(200));const
+reports=unwrap(await
+db.from(&quot;hl_reports&quot;).select(&quot;*&quot;).limit(200));for(const r
+of rows){const
+box=add(el,&quot;section&quot;,&quot;&quot;,&quot;modrow&quot;);add(box,&quot;h3&quot;,r.title+&quot;
+•
+&quot;+(r.hl_reviews?.status||&quot;pending&quot;));add(box,&quot;p&quot;,r.category+(r.service_type?&quot;
+• &quot;+r.service_type:&quot;&quot;)+&quot; — &quot;+r.city+&quot;,
+&quot;+r.state);add(box,&quot;p&quot;,r.description);if(r.image_path){const
+image=document.createElement(&quot;img&quot;);image.src=await
+imageUrl(r.image_path);image.alt=&quot;Submitted listing
+photograph&quot;;image.style.maxWidth=&quot;160px&quot;;box.append(image)}const
+req=requests.filter(x=&gt;x.listing_id===r.id);for(const v of
+req)add(box,&quot;p&quot;,&quot;Verification evidence:
+&quot;+v.evidence_url);for(const p of
+reports.filter(x=&gt;x.listing_id===r.id))add(box,&quot;p&quot;,&quot;Report:
+&quot;+p.reason);const review=async(status,verified)=&gt;{const
+prior=unwrap(await
+db.from(&quot;hl_reviews&quot;).select(&quot;listing_id&quot;).eq(&quot;listing_id&quot;,r.id).maybeSingle());unwrap(prior?await
+db.from(&quot;hl_reviews&quot;).update({status,verified,reviewed_at:new
+Date().toISOString()}).eq(&quot;listing_id&quot;,r.id):await
+db.from(&quot;hl_reviews&quot;).insert({listing_id:r.id,status,verified}));await
+moderation();await
+sync()};button(box,&quot;Approve&quot;,()=&gt;review(&quot;approved&quot;,false));button(box,&quot;Reject
+/ unpublish&quot;,()=&gt;review(&quot;rejected&quot;,false));if(req.length)button(box,&quot;Approve
+and verify (after manual
+review)&quot;,()=&gt;review(&quot;approved&quot;,true));}}</p>
+
+<p class=MsoNormal> q(&quot;adminNav&quot;).onclick=()=&gt;run(async()=&gt;{q(&quot;adminDialog&quot;).showModal();await
+moderation()});</p>
+
+<p class=MsoNormal> db.auth.onAuthStateChange((event)=&gt;{setTimeout(()=&gt;run(async()=&gt;{await
+refreshSession();if(event===&quot;PASSWORD_RECOVERY&quot;){q(&quot;recoveryForm&quot;).hidden=false;q(&quot;accountDialog&quot;).showModal()}}),0)});</p>
+
+<p class=MsoNormal> await
+refreshSession();setInterval(()=&gt;{if(!document.hidden)sync().catch(()=&gt;{});},480000);document.addEventListener(&quot;visibilitychange&quot;,()=&gt;{if(!document.hidden)sync().catch(()=&gt;{});});q(&quot;postMode&quot;).hidden=false;
+q(&quot;publishMode&quot;).hidden=false;
+q(&quot;postNotice&quot;).textContent=&quot;Publish a moderated public
+advertisement when signed in, or keep a local draft. Do not share private
+information.&quot;;</p>
+
+<p class=MsoNormal> }catch(e){authReady=false;updateBusy(false);status(&quot;Cloud
+service unavailable: &quot;+(e.message||&quot;please
+retry&quot;));console.error(&quot;HabeshaLoop cloud initialization
+failed&quot;)}</p>
+
+<p class=MsoNormal>})();</p>
+
+<p class=MsoNormal>cloud.js</p>
+
+<p class=MsoNormal>Displaying cloud.js.</p>
+
+<p class=MsoNormal>&nbsp;</p>
+
+</div>
+
+</body>
+
+</html>
