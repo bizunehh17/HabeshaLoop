@@ -49,7 +49,13 @@
  const promos=unwrap(await db.from("hl_promotions").select("listing_id,expires_at").gt("expires_at",new Date().toISOString()).limit(250));
  const savedRows=user?unwrap(await db.from("hl_saved").select("listing_id").eq("user_id",user.id)):[];if(seq!==generation)return;
  const visible=rows.filter(r=>r.hl_reviews?.status==="approved"||r.owner_id===user?.id).map(async r=>({id:r.id,title:r.title,category:r.category,serviceType:r.service_type||null,city:r.city+", "+r.state,state:r.state,price:r.price,desc:r.description,created:Date.parse(r.created_at),kind:"public",owner:r.owner_id,approved:r.hl_reviews?.status==="approved",verified:!!r.hl_reviews?.verified,premium:promos.some(p=>p.listing_id===r.id),image:await imageUrl(r.image_path)}));const listings=await Promise.all(visible);if(seq!==generation)return;window.HLCloudRows=listings;window.HLCloudSaved=new Set(savedRows.map(x=>x.listing_id));cities();render();}
- async function refreshSession(){const res=await db.auth.getSession();if(res.error)throw res.error;const nextUser=res.data.session?.user||null;if(user?.id!==nextUser?.id){++generation;window.dispatchEvent(new Event("hl-user-change"));window.HLCloudRows=[];window.HLCloudSaved=new Set();activeConversation=null;q("messages").replaceChildren();q("threads").replaceChildren();q("messageForm").hidden=true;cities();render();}user=nextUser;admin=false;window.HLUser=user; q("authGuest").hidden=!!user;q("authForm").hidden=!!user;q("signupNav").hidden=!!user;q("googleSignIn").hidden=!!user||!googleReady;q("googleSignIn").disabled=!googleReady;q("googleSignIn").textContent=googleReady?"Continue with Google":"Google login (setup pending)";q("accountPanel").hidden=!user;q("inboxNav").hidden=!user;q("accountNav").textContent=user?"My account":"Sign in";q("accountEmail").textContent=user?.email||"";if(user){q("authTitle").textContent="My HabeshaLoop account";confirmationPending=false;}else if(q("authTitle").textContent==="My HabeshaLoop account"){updateAuthMode("signin");}q("cloudStatus").textContent=user?"Signed in.": "Browse public ads or sign in to post.";if(user){admin=!!unwrap(await db.from("hl_admins").select("user_id").eq("user_id",user.id).maybeSingle());await profile()}q("adminNav").hidden=!admin;await sync()}
+ async function refreshSession(){const res=await db.auth.getSession();if(res.error)throw res.error;const nextUser=res.data.session?.user||null;if(user?.id!==nextUser?.id){++generation;window.dispatchEvent(new Event("hl-user-change"));window.HLCloudRows=[];window.HLCloudSaved=new Set();activeConversation=null;q("messages").replaceChildren();q("threads").replaceChildren();q("messageForm").hidden=true;cities();render();}user=nextUser;admin=false;window.HLUser=user; q("authGuest").hidden=!!user;q("authForm").hidden=!!user;q("signupNav").hidden=!!user;q("googleSignIn").hidden=!!user||!googleReady;q("googleSignIn").disabled=!googleReady;q("googleSignIn").textContent=googleReady?"Continue with Google":"Google login (setup pending)";q("accountPanel").hidden=!user;q("inboxNav").hidden=!user;q("accountNav").textContent=user?"My account":"Sign in";q("accountEmail").textContent=user?.email||"";if(user){q("authTitle").textContent="My HabeshaLoop account";confirmationPending=false;}else if(q("authTitle").textContent==="My HabeshaLoop account"){updateAuthMode("signin");}q("cloudStatus").textContent=user?"Signed in.": "Browse public ads or sign in to post.";if(user){admin=!!unwrap(await db.from("hl_admins").select("user_id").eq("user_id",user.id).maybeSingle());await profile()}q("adminNav").hidden=!admin;await sync();
+ if(user&&pendingListing){
+   const listing=window.HLCloudRows.find(x=>x.id===pendingListing);
+   pendingListing=null;
+   if(listing?.approved&&listing.owner!==user.id){q("accountDialog").close();await window.HLCloud.startChat(listing)}
+ }
+}
  authReady=true;updateBusy(false);
  q("authForm").onsubmit=async e=>{e.preventDefault();if(authBusy||!authReady)return;const email=q("authEmail").value.trim(),password=q("authPassword").value,signup=authMode==="signup";if(signup&&(password.length<8||password!==q("confirmPassword").value)){note("Passwords must match and contain at least eight characters.");return}updateBusy(true);try{
    if(signup){const r=unwrap(await db.auth.signUp({email,password,options:{emailRedirectTo:root()}}));q("authPassword").value="";q("confirmPassword").value="";
@@ -99,7 +105,39 @@
  };
  q("resetPassword").onclick=()=>run(async()=>{const email=q("authEmail").value.trim();if(!email)throw Error("Enter your email address.");unwrap(await db.auth.resetPasswordForEmail(email,{redirectTo:root()}));status("If the address is registered, a recovery email will be sent.")});
  q("recoveryForm").onsubmit=e=>{e.preventDefault();run(async()=>{unwrap(await db.auth.updateUser({password:q("newPassword").value}));q("newPassword").value="";q("recoveryForm").hidden=true;await refreshSession();status("Password updated.")})};
+ let pendingListing=null, chatSeq=0;
+ function resetChat(){
+   ++chatSeq;activeConversation=null;
+   q("messageText").value="";q("messageForm").hidden=true;
+   q("chatTitle").textContent="";clear(q("messages"));
+ }
+ q("inboxDialog").addEventListener("close",resetChat);
+ window.addEventListener("hl-user-change",()=>{resetChat();q("inboxDialog").close()});
+ q("accountDialog").addEventListener("close",()=>{pendingListing=null});
  window.HLCloud={
+ startChat(x){return run(async()=>{
+   if(x.kind!=="public"||!x.approved||!x.owner)return;
+   q("detailDialog").close();
+   if(!user){pendingListing=x.id;openAuth("signin");return}
+   const buyer=user.id;
+   if(buyer===x.owner)return;
+   resetChat();clear(q("threads"));
+   const seq=chatSeq;
+   q("chatTitle").textContent=x.title;
+   q("messages").textContent="Opening conversation…";
+   if(!q("inboxDialog").open)q("inboxDialog").showModal();
+   try{
+     const lookup=async()=>unwrap(await db.from("hl_conversations").select("id").eq("listing_id",x.id).eq("buyer_id",buyer).maybeSingle());
+     let c=await lookup();
+     if(seq!==chatSeq)return;
+     if(!c){
+       const res=await db.from("hl_conversations").insert({listing_id:x.id,seller_id:x.owner}).select("id").single();
+       c=res.error?.code==="23505"?await lookup():unwrap(res);
+     }
+     if(seq===chatSeq)await conversation(c.id,x.title);
+   }catch(e){if(seq===chatSeq)q("messages").textContent="Could not open this chat. Please close and retry."}
+ })},
+
  openAuth,
  get user(){return user},
  async assistant(body){
@@ -124,13 +162,34 @@
  async publish(data,file){signed();let path=null;if(file){if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5242880)throw Error("Choose a JPEG, PNG or WebP up to 5 MB.");path=user.id+"/"+crypto.randomUUID()+"."+({ "image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[file.type]);unwrap(await db.storage.from("habeshaloop-images").upload(path,file,{upsert:false,contentType:file.type}));}const result=await db.from("hl_listings").insert({title:data.title,category:data.category,service_type:data.serviceType||null,state:data.state,city:data.city.replace(/,\s*[A-Z]{2}\s*$/,""),price:data.price,description:data.desc,image_path:path});if(result.error){if(path)await db.storage.from("habeshaloop-images").remove([path]);throw Error(result.error.message)}await sync();status("Listing submitted for moderation.");},
  async save(id){signed();if(window.HLCloudSaved.has(id))unwrap(await db.from("hl_saved").delete().eq("user_id",user.id).eq("listing_id",id));else unwrap(await db.from("hl_saved").insert({listing_id:id}));await sync()},
  async remove(x){signed();if(x.owner!==user.id)throw Error("You do not own this listing.");if(!confirm("Remove this public listing?"))return;const row=unwrap(await db.from("hl_listings").select("image_path").eq("id",x.id).single());unwrap(await db.from("hl_listings").delete().eq("id",x.id));if(row.image_path)await db.storage.from("habeshaloop-images").remove([row.image_path]);q("detailDialog").close();await sync()},
- async showActions(x){const el=q("cloudActions");clear(el);if(x.kind!=="public")return;if(!user){button(el,"Sign in to contact",async()=>{q("detailDialog").close();q("accountDialog").showModal()});return}if(x.owner===user.id){button(el,"Remove listing",()=>window.HLCloud.remove(x));button(el,"Request business verification",async()=>{const url=prompt("Enter your public business website (HTTPS). Do not share private documents.");if(!url)return;const u=new URL(url);if(u.protocol!=="https:")throw Error("Enter an HTTPS website.");unwrap(await db.from("hl_verification_requests").insert({listing_id:x.id,evidence_url:u.href}));alert("Verification request submitted.")});if(x.approved&&C.paymentsEnabled)button(el,"Promote listing (test checkout)",async()=>{if(!C.paymentsEnabled)throw Error("Test checkout is not configured yet.");const {data,error}=await db.functions.invoke("hl-checkout",{body:{listing_id:x.id}});if(error)throw Error(error.message);const u=new URL(data.url);if(u.hostname!=="checkout.stripe.com")throw Error("Invalid checkout destination.");location.assign(u.href)})}else if(x.approved){button(el,"Message advertiser",async()=>{let c=unwrap(await db.from("hl_conversations").select("id").eq("listing_id",x.id).eq("buyer_id",user.id).maybeSingle());if(!c){const res=await db.from("hl_conversations").insert({listing_id:x.id,seller_id:x.owner}).select("id").single();if(res.error&&res.error.code==="23505")c=unwrap(await db.from("hl_conversations").select("id").eq("listing_id",x.id).eq("buyer_id",user.id).single());else c=unwrap(res)}q("detailDialog").close();q("inboxDialog").showModal();await inbox();await conversation(c.id)});button(el,"Report listing",async()=>{const reason=prompt("Why are you reporting this listing?");if(!reason?.trim())return;unwrap(await db.from("hl_reports").insert({listing_id:x.id,reason:reason.trim().slice(0,500)}));alert("Report submitted.")})}}
+ async showActions(x){const el=q("cloudActions");clear(el);if(x.kind!=="public")return;if(!user){button(el,"Sign in to contact",async()=>{q("detailDialog").close();q("accountDialog").showModal()});return}if(x.owner===user.id){button(el,"Remove listing",()=>window.HLCloud.remove(x));button(el,"Request business verification",async()=>{const url=prompt("Enter your public business website (HTTPS). Do not share private documents.");if(!url)return;const u=new URL(url);if(u.protocol!=="https:")throw Error("Enter an HTTPS website.");unwrap(await db.from("hl_verification_requests").insert({listing_id:x.id,evidence_url:u.href}));alert("Verification request submitted.")});if(x.approved&&C.paymentsEnabled)button(el,"Promote listing (test checkout)",async()=>{if(!C.paymentsEnabled)throw Error("Test checkout is not configured yet.");const {data,error}=await db.functions.invoke("hl-checkout",{body:{listing_id:x.id}});if(error)throw Error(error.message);const u=new URL(data.url);if(u.hostname!=="checkout.stripe.com")throw Error("Invalid checkout destination.");location.assign(u.href)})}else if(x.approved){button(el,"Message advertiser",()=>window.HLCloud.startChat(x));button(el,"Report listing",async()=>{const reason=prompt("Why are you reporting this listing?");if(!reason?.trim())return;unwrap(await db.from("hl_reports").insert({listing_id:x.id,reason:reason.trim().slice(0,500)}));alert("Report submitted.")})}}
  };
- async function inbox(){signed();const el=q("threads");clear(el);const rows=unwrap(await db.from("hl_conversations").select("id,listing_id,created_at,hl_listings(title)").order("created_at",{ascending:false}).limit(100));if(!rows.length)add(el,"p","No conversations yet.");rows.forEach(r=>button(el,r.hl_listings?.title||"Listing conversation",()=>conversation(r.id)))}
- async function conversation(id){signed();activeConversation=id;const el=q("messages");clear(el);const rows=unwrap(await db.from("hl_messages").select("*").eq("conversation_id",id).order("created_at",{ascending:true}).limit(200));rows.forEach(r=>add(el,"p",(r.sender_id===user.id?"You: ":"Advertiser / buyer: ")+r.body+" • "+fmtDate(r.created_at),"message"));q("messageForm").hidden=false}
- q("inboxNav").onclick=()=>run(async()=>{q("inboxDialog").showModal();q("messages").replaceChildren();q("messageForm").hidden=true;await inbox()});
+ async function inbox(){signed();const el=q("threads");clear(el);const rows=unwrap(await db.from("hl_conversations").select("id,listing_id,created_at,hl_listings(title)").order("created_at",{ascending:false}).limit(100));if(!rows.length)add(el,"p","No conversations yet.");rows.forEach(r=>button(el,r.hl_listings?.title||"Listing conversation",()=>conversation(r.id,r.hl_listings?.title)))}
+ async function conversation(id,title){
+   const owner=signed().id;
+   if(id!==activeConversation)resetChat();
+   const seq=++chatSeq;
+   q("chatTitle").textContent=title||q("chatTitle").textContent||"Private conversation";
+   const rows=unwrap(await db.from("hl_messages").select("*").eq("conversation_id",id).order("created_at",{ascending:false}).limit(200));
+   if(seq!==chatSeq||user?.id!==owner||!q("inboxDialog").open)return;
+   const el=q("messages");clear(el);
+   rows.reverse().forEach(r=>add(el,"p",(r.sender_id===owner?"You: ":"Other participant: ")+r.body+" • "+fmtDate(r.created_at),"message"));
+   if(!rows.length)add(el,"p","Send the first message.","muted");
+   activeConversation=id;
+   q("messageForm").hidden=false;
+   q("messageText").focus();
+ }
+ q("inboxNav").onclick=()=>run(async()=>{resetChat();q("inboxDialog").showModal();await inbox()});
  q("refreshInbox").onclick=()=>run(async()=>{await inbox();if(activeConversation)await conversation(activeConversation)});
- q("messageForm").onsubmit=e=>{e.preventDefault();run(async()=>{signed();const body=q("messageText").value.trim();if(!body||!activeConversation)return;unwrap(await db.from("hl_messages").insert({conversation_id:activeConversation,body}));q("messageText").value="";await conversation(activeConversation)})};
+ q("messageForm").onsubmit=e=>{e.preventDefault();run(async()=>{
+   const who=signed().id, id=activeConversation, field=q("messageText"), body=field.value.trim();
+   if(!body||!id||field.disabled)return;
+   field.disabled=true;
+   try{
+     unwrap(await db.from("hl_messages").insert({conversation_id:id,body}));
+     if(id===activeConversation&&who===user?.id){field.value="";await conversation(id)}
+   }finally{field.disabled=false;if(activeConversation===id)field.focus()}
+ })};
  async function moderation(){if(!admin)throw Error("Administrator access required.");const el=q("moderationList");clear(el);const rows=unwrap(await db.from("hl_listings").select("*,hl_reviews(status,verified)").order("created_at",{ascending:false}).limit(200));const requests=unwrap(await db.from("hl_verification_requests").select("*").limit(200));const reports=unwrap(await db.from("hl_reports").select("*").limit(200));for(const r of rows){const box=add(el,"section","","modrow");add(box,"h3",r.title+" • "+(r.hl_reviews?.status||"pending"));add(box,"p",r.category+(r.service_type?" • "+r.service_type:"")+" — "+r.city+", "+r.state);add(box,"p",r.description);if(r.image_path){const image=document.createElement("img");image.src=await imageUrl(r.image_path);image.alt="Submitted listing photograph";image.style.maxWidth="160px";box.append(image)}const req=requests.filter(x=>x.listing_id===r.id);for(const v of req)add(box,"p","Verification evidence: "+v.evidence_url);for(const p of reports.filter(x=>x.listing_id===r.id))add(box,"p","Report: "+p.reason);const review=async(status,verified)=>{const prior=unwrap(await db.from("hl_reviews").select("listing_id").eq("listing_id",r.id).maybeSingle());unwrap(prior?await db.from("hl_reviews").update({status,verified,reviewed_at:new Date().toISOString()}).eq("listing_id",r.id):await db.from("hl_reviews").insert({listing_id:r.id,status,verified}));await moderation();await sync()};button(box,"Approve",()=>review("approved",false));button(box,"Reject / unpublish",()=>review("rejected",false));if(req.length)button(box,"Approve and verify (after manual review)",()=>review("approved",true));}}
  q("adminNav").onclick=()=>run(async()=>{q("adminDialog").showModal();await moderation()});
  db.auth.onAuthStateChange((event)=>{setTimeout(()=>run(async()=>{await refreshSession();if(event==="PASSWORD_RECOVERY"){q("recoveryForm").hidden=false;q("accountDialog").showModal()}}),0)});
