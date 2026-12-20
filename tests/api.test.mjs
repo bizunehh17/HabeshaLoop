@@ -107,7 +107,6 @@ test("validates actions and rejects unsafe input and output", async () => {
 test("language routing and private metrics", async () => {
   for (const lang of [
     "English",
-    "Amharic",
     "Afaan Oromoo",
     "Tigrinya",
     "Somali",
@@ -142,4 +141,13 @@ test("generate normalizes list fields and preserves validation", async () => {
   assert.equal((await r.json()).output.keywords,"IT, DMV");
   for (const change of [{blocked:true},{features:["$400"]},{category:"Invalid"},{keywords:["fake reviews"]}])
     assert.equal((await fixture({result:{...result,...change}}).run(input)).status,422);
+});
+
+test("reject Amharic output before quota, preserve Tigrinya and course subjects", async () => {
+  for (const extra of [{languages:["Amharic"]},{languages:["English","Amharic"]},{action:"chat",notes:"Translate into Amharic"}]) {
+    const f=fixture();
+    assert.equal((await f.run({...body,...extra})).status,400);
+    assert(!f.calls.some(c=>c.data.op==="reserve"));
+  }
+  assert.equal((await fixture({result:{description:"Amharic classes"}}).run({...body,notes:"Amharic classes",languages:["Tigrinya"]})).status,200);
 });
