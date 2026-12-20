@@ -39,6 +39,7 @@ with sync_playwright() as pw:
     page.goto(Path('index.html').resolve().as_uri())
 
     page.get_by_text('Test lessons',exact=True).wait_for()
+    assert page.get_by_label('Share Test lessons on WhatsApp').count()==1
     page.get_by_role('button',name='Chat with advertiser about Test lessons').click()
     page.wait_for_selector('#messageText')
     assert page.inner_text('#chatTitle')=='Test lessons'
@@ -48,10 +49,20 @@ with sync_playwright() as pw:
     assert page.evaluate('calls[0].conversation_id')=='thread'
     page.keyboard.press('Escape')
     page.fill('#query','Mulushewa')
-    page.get_by_role('button',name='Text Mulushewa Grill and Bar by SMS').click()
-    page.fill('#businessBody','Hello & welcome')
-    assert page.get_attribute('#businessSms','href')=='sms:+12405312785?body=Hello%20%26%20welcome'
+    page.get_by_role('button',name='Contact Mulushewa Grill and Bar').click()
+    assert page.get_attribute('#businessCall','href')=='tel:+12405312785'
     assert not page.is_visible('#detailDialog')
-    assert not errors, errors
-    print('Direct chat, recipient, test send and directory SMS passed')
+    page.keyboard.press('Escape')
+    assert page.evaluate("""directory.every(x=>{
+      const item=card(x),button=item.querySelector('button[aria-label^="Contact "]');
+      if(!button||item.querySelector('a[href*="wa.me"],button[aria-label*="Chat"]'))return false;
+      button.click();
+      const call=document.getElementById("businessCall");
+      const valid=x.phone?(!call.hidden&&call.href==="tel:+1"+x.phone.replace(/[^0-9]/g,"")):
+       (call.hidden&&!call.hasAttribute("href")&&!document.getElementById("businessWebsite").hidden);
+      document.getElementById("businessContact").close();
+      return valid
+    })""")
+    assert not errors,errors
+    print('Poster WhatsApp and chat, all directory contact actions passed')
     browser.close()
