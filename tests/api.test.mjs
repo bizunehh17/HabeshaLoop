@@ -134,3 +134,12 @@ test("availability reveals only readiness, never credentials, without using quot
     assert.equal(f.calls.length,2)
   }
 })
+test("generate normalizes list fields and preserves validation", async () => {
+  const input = {...body, action:"generate",notes:"Offering short IT courses in DMV area, reach out to me if you help"};
+  const result = {title:"Short IT courses",description:"Contact me about short IT courses in the DMV area.",category:"education & tutoring",keywords:["IT","DMV"],features:["Short courses"]};
+  const r = await fixture({result}).run(input);
+  assert.equal(r.status,200);
+  assert.equal((await r.json()).output.keywords,"IT, DMV");
+  for (const change of [{blocked:true},{features:["$400"]},{category:"Invalid"},{keywords:["fake reviews"]}])
+    assert.equal((await fixture({result:{...result,...change}}).run(input)).status,422);
+});
