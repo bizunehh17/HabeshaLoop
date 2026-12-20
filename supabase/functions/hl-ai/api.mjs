@@ -291,9 +291,10 @@ export function handler(env, request) {
         body: JSON.stringify({
           model: cfg.model,
           max_tokens: cfg.output_tokens,
+          ...(cfg.model === "openrouter/free" ? { reasoning: { enabled: false } } : {}),
           response_format: { type: "json_object" },
           messages: [
-            { role: "system", content: policy },
+            { role: "system", content: policy + (action === "chat" ? `\nFor chat specifically, unless blocked, return only {"reply":"short answer or question"} or, for a draft, {"description":"ready-to-use listing text including any requested translations"}. Keep under 650 characters total. No extra fields.` : "") },
             { role: "user", content },
           ],
         }),
