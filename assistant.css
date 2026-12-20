@@ -1,0 +1,96 @@
+#aiStart,
+#aiChat {
+  background: var(--deep);
+  color: white;
+  border: 1px solid var(--gold);
+  white-space: normal;
+}
+#aiStart {
+  width: 100%;
+}
+#aiChat {
+  background: var(--gold);
+  color: var(--deep);
+}
+#hlAI {
+  width: min(680px, 95vw);
+  max-height: 92dvh;
+  overflow-wrap: anywhere;
+}
+#hlAI h2 {
+  font-size: 1.28rem;
+  line-height: 1.2;
+}
+#hlAI h3 {
+  margin: 14px 0 4px;
+}
+#hlAI p {
+  margin: 7px 0;
+}
+#hlAI .pane {
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--cream);
+  margin: 12px 0;
+}
+#hlAI .gridAI {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 10px;
+}
+#hlAI .rowAI {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+#hlAI label {
+  display: block;
+  min-width: 0;
+  margin: 6px 0;
+  font-weight: 600;
+}
+#hlAI .field {
+  width: 100%;
+  min-width: 0;
+  margin: 4px 0;
+  font-weight: 400;
+  font-size: 16px;
+}
+#hlAI .btn {
+  white-space: normal;
+  min-height: 44px;
+}
+#hlAI .mine {
+  margin-left: 12%;
+  background: var(--deep);
+  color: white;
+  white-space: pre-wrap;
+}
+#hlAI .reply {
+  margin-right: 8%;
+  background: #eaf2eb;
+  white-space: pre-wrap;
+}
+#hlAI progress {
+  width: 100%;
+  accent-color: var(--green);
+}
+#hlAI [role="status"] {
+  font-weight: 600;
+  color: #794316;
+}
+#hlAI button:disabled {
+  opacity: 0.6;
+}
+@media (max-width: 560px) {
+  #hlAI {
+    padding: 15px;
+  }
+  #hlAI .btn {
+    flex: auto;
+  }
+  .cta {
+    flex-wrap: wrap;
+  }
+}
