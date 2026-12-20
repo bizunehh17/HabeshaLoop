@@ -43,7 +43,7 @@
  const promos=unwrap(await db.from("hl_promotions").select("listing_id,expires_at").gt("expires_at",new Date().toISOString()).limit(250));
  const savedRows=user?unwrap(await db.from("hl_saved").select("listing_id").eq("user_id",user.id)):[];if(seq!==generation)return;
  const visible=rows.filter(r=>r.hl_reviews?.status==="approved"||r.owner_id===user?.id).map(async r=>({id:r.id,title:r.title,category:r.category,serviceType:r.service_type||null,city:r.city+", "+r.state,state:r.state,price:r.price,desc:r.description,created:Date.parse(r.created_at),kind:"public",owner:r.owner_id,approved:r.hl_reviews?.status==="approved",verified:!!r.hl_reviews?.verified,premium:promos.some(p=>p.listing_id===r.id),image:await imageUrl(r.image_path)}));const listings=await Promise.all(visible);if(seq!==generation)return;window.HLCloudRows=listings;window.HLCloudSaved=new Set(savedRows.map(x=>x.listing_id));cities();render();}
- async function refreshSession(){const res=await db.auth.getSession();if(res.error)throw res.error;const nextUser=res.data.session?.user||null;if(user?.id!==nextUser?.id){++generation;window.HLCloudRows=[];window.HLCloudSaved=new Set();activeConversation=null;q("messages").replaceChildren();q("threads").replaceChildren();q("messageForm").hidden=true;cities();render();}user=nextUser;admin=false;window.HLUser=user; q("authGuest").hidden=!!user;q("authForm").hidden=!!user;q("signupNav").hidden=!!user;q("googleSignIn").hidden=!!user;q("googleSignIn").disabled=!C.googleEnabled;q("googleSignIn").textContent=C.googleEnabled?"Continue with Google":"Google login (setup pending)";q("accountPanel").hidden=!user;q("inboxNav").hidden=!user;q("accountNav").textContent=user?"My account":"Sign in";q("accountEmail").textContent=user?.email||"";if(user){q("authTitle").textContent="My HabeshaLoop account";confirmationPending=false;}else if(q("authTitle").textContent==="My HabeshaLoop account"){updateAuthMode("signin");}q("cloudStatus").textContent=user?"Signed in.": "Browse public ads or sign in to post.";if(user){admin=!!unwrap(await db.from("hl_admins").select("user_id").eq("user_id",user.id).maybeSingle());await profile()}q("adminNav").hidden=!admin;await sync()}
+ async function refreshSession(){const res=await db.auth.getSession();if(res.error)throw res.error;const nextUser=res.data.session?.user||null;if(user?.id!==nextUser?.id){++generation;clearProfileNote();window.HLCloudRows=[];window.HLCloudSaved=new Set();activeConversation=null;q("messages").replaceChildren();q("threads").replaceChildren();q("messageForm").hidden=true;cities();render();}user=nextUser;admin=false;window.HLUser=user; q("authGuest").hidden=!!user;q("authForm").hidden=!!user;q("signupNav").hidden=!!user;q("googleSignIn").hidden=!!user;q("googleSignIn").disabled=!C.googleEnabled;q("googleSignIn").textContent=C.googleEnabled?"Continue with Google":"Google login (setup pending)";q("accountPanel").hidden=!user;q("inboxNav").hidden=!user;q("accountNav").textContent=user?"My account":"Sign in";q("accountEmail").textContent=user?.email||"";if(user){q("authTitle").textContent="My HabeshaLoop account";confirmationPending=false;}else if(q("authTitle").textContent==="My HabeshaLoop account"){updateAuthMode("signin");}q("cloudStatus").textContent=user?"Signed in.": "Browse public ads or sign in to post.";if(user){admin=!!unwrap(await db.from("hl_admins").select("user_id").eq("user_id",user.id).maybeSingle());await profile()}q("adminNav").hidden=!admin;await sync()}
  authReady=true;updateBusy(false);
  q("authForm").onsubmit=async e=>{e.preventDefault();if(authBusy||!authReady)return;const email=q("authEmail").value.trim(),password=q("authPassword").value,signup=authMode==="signup";if(signup&&(password.length<8||password!==q("confirmPassword").value)){note("Passwords must match and contain at least eight characters.");return}updateBusy(true);try{
    if(signup){const r=unwrap(await db.auth.signUp({email,password,options:{emailRedirectTo:root()}}));q("authPassword").value="";q("confirmPassword").value="";
@@ -54,10 +54,47 @@
  q("googleSignIn").onclick=()=>run(async()=>{if(!C.googleEnabled)throw Error("Google OAuth is not configured.");unwrap(await db.auth.signInWithOAuth({provider:"google",options:{redirectTo:root()}}))});
  q("logout").onclick=()=>run(async()=>{unwrap(await db.auth.signOut());confirmationPending=false;updateAuthMode("signin");await refreshSession();status("Signed out. You can sign in or create an account.")});
  if(q("deleteAccount"))q("deleteAccount").onclick=()=>run(async()=>{signed();if(prompt("To permanently delete your account, listings, messages and saved cloud data, type DELETE MY ACCOUNT")!=="DELETE MY ACCOUNT")return;q("deleteAccount").disabled=true;try{const result=await db.functions.invoke("hl-delete-account",{body:{confirmation:"DELETE MY ACCOUNT"}});if(result.error||result.data?.deleted!==true)throw Error("Account deletion did not complete. Please try again.");await db.auth.signOut({scope:"local"});window.HLCloudRows=[];window.HLCloudSaved=new Set();activeConversation=null;await refreshSession();status("Your account was deleted.");}finally{q("deleteAccount").disabled=false;}});
- q("profileForm").onsubmit=e=>{e.preventDefault();run(async()=>{signed();const name=q("profileName").value.trim();if(!name)return;const existing=unwrap(await db.from("hl_profiles").select("user_id").eq("user_id",user.id).maybeSingle());unwrap(existing?await db.from("hl_profiles").update({display_name:name}).eq("user_id",user.id):await db.from("hl_profiles").insert({user_id:user.id,display_name:name}));status("Profile saved.");})};
+ const profileButton=q("profileForm").querySelector("button");
+ const profileNote=add(q("profileForm"),"p","","muted");
+ profileNote.setAttribute("role","status");
+ const clearProfileNote=()=>{profileNote.textContent="";profileButton.textContent="Save profile"};
+ q("profileName").addEventListener("input",clearProfileNote);
+ window.addEventListener("hl-user-change",clearProfileNote);
+ q("profileForm").onsubmit=async e=>{
+   e.preventDefault();
+   const name=q("profileName").value.trim(),id=user?.id;
+   if(!id||profileButton.disabled)return;
+   if(!name){profileNote.textContent="Enter a display name.";return}
+   let dismissed=false;
+   const markDismissed=()=>{dismissed=true};
+   q("accountDialog").addEventListener("close",markDismissed,{once:true});
+   profileButton.disabled=true;
+   q("profileName").readOnly=true;
+   profileButton.textContent="Saving…";
+   profileNote.textContent="";
+   try{
+     const existing=unwrap(await db.from("hl_profiles").select("user_id").eq("user_id",id).maybeSingle());
+     if(user?.id!==id)return;
+     const table=db.from("hl_profiles");
+     const change=existing?table.update({display_name:name}).eq("user_id",id):table.insert({user_id:id,display_name:name});
+     const saved=unwrap(await change.select("display_name").single());
+     if(user?.id!==id)return;
+     if(saved?.display_name!==name)throw Error();
+     q("profileName").value=name;
+     clearProfileNote();
+     if(!dismissed&&q("accountDialog").open)q("accountDialog").close();
+   }catch{
+     if(user?.id===id){profileButton.textContent="Try again";profileNote.textContent="Could not confirm your changes. Please try again."}
+   }finally{
+     q("accountDialog").removeEventListener("close",markDismissed);
+     profileButton.disabled=false;
+     q("profileName").readOnly=false;
+   }
+ };
  q("resetPassword").onclick=()=>run(async()=>{const email=q("authEmail").value.trim();if(!email)throw Error("Enter your email address.");unwrap(await db.auth.resetPasswordForEmail(email,{redirectTo:root()}));status("If the address is registered, a recovery email will be sent.")});
  q("recoveryForm").onsubmit=e=>{e.preventDefault();run(async()=>{unwrap(await db.auth.updateUser({password:q("newPassword").value}));q("newPassword").value="";q("recoveryForm").hidden=true;await refreshSession();status("Password updated.")})};
  window.HLCloud={
+ openAuth,
  get user(){return user},
  async publish(data,file){signed();let path=null;if(file){if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5242880)throw Error("Choose a JPEG, PNG or WebP up to 5 MB.");path=user.id+"/"+crypto.randomUUID()+"."+({ "image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[file.type]);unwrap(await db.storage.from("habeshaloop-images").upload(path,file,{upsert:false,contentType:file.type}));}const result=await db.from("hl_listings").insert({title:data.title,category:data.category,service_type:data.serviceType||null,state:data.state,city:data.city.replace(/,\s*[A-Z]{2}\s*$/,""),price:data.price,description:data.desc,image_path:path});if(result.error){if(path)await db.storage.from("habeshaloop-images").remove([path]);throw Error(result.error.message)}await sync();status("Listing submitted for moderation.");},
  async save(id){signed();if(window.HLCloudSaved.has(id))unwrap(await db.from("hl_saved").delete().eq("user_id",user.id).eq("listing_id",id));else unwrap(await db.from("hl_saved").insert({listing_id:id}));await sync()},
