@@ -294,7 +294,9 @@ export function handler(env, request) {
           ...(cfg.model === "openrouter/free" ? { reasoning: { enabled: false } } : {}),
           response_format: { type: "json_object" },
           messages: [
-            { role: "system", content: policy + (action === "chat" ? `\nFor chat specifically, unless blocked, return only {"reply":"short answer or question"} or, for a draft, {"description":"ready-to-use listing text including any requested translations"}. Keep under 650 characters total. No extra fields.` : "") },
+            { role: "system", content: action === "chat" && /\b(draft now|(?:write|create|generate|draft)\b.*\blisting)\b/i.test(notes.split("\n").at(-1))
+              ? policy.split("Ask focused")[0] + ' The last line of notes is the current request. Draft immediately using supplied facts. Omit missing facts. Never ask questions. Honor languages explicitly requested in notes. Unless blocked, return exactly {"description":"listing text under 650 characters"} as JSON.'
+              : policy + (action === "chat" ? `\nFor chat specifically, unless blocked, return only {"reply":"short answer or question"} or, for a draft, {"description":"ready-to-use listing text including any requested translations"}. Keep under 650 characters total. No extra fields.` : "") },
             { role: "user", content },
           ],
         }),
