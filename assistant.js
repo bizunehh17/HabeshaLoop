@@ -61,7 +61,6 @@
   };
   const languages = [
     "English",
-    "Amharic",
     "Afaan Oromoo",
     "Tigrinya",
     "Somali",
