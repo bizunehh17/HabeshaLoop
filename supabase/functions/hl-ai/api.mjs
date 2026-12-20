@@ -294,7 +294,9 @@ export function handler(env, request) {
           ...(cfg.model === "openrouter/free" ? { reasoning: { enabled: false } } : {}),
           response_format: { type: "json_object" },
           messages: [
-            { role: "system", content: action === "chat" && /\b(draft now|(?:write|create|generate|draft)\b.*\blisting)\b/i.test(notes.split("\n").at(-1))
+            { role: "system", content: action === "generate"
+              ? policy.split("Ask focused")[0] + ' Draft immediately even with sparse facts. No questions. No HTML, URLs, emails or phone numbers. Unless blocked return exactly one JSON object with these string keys: title (under 75 characters), short, description (under 850 characters), features, category (copy exactly one English option from options), subcategory, keywords, cta, seo. Use comma separated strings for lists. Use empty strings for unknown optional details. No numbered lists or extra fields.'
+              : action === "chat" && /\b(draft now|(?:write|create|generate|draft)\b.*\blisting)\b/i.test(notes.split("\n").at(-1))
               ? policy.split("Ask focused")[0] + ' The last line of notes is the current request. Draft immediately using supplied facts. Omit missing facts. Never ask questions. Honor languages explicitly requested in notes. Unless blocked, return exactly {"description":"listing text under 650 characters"} as JSON.'
               : policy + (action === "chat" ? `\nFor chat specifically, unless blocked, return only {"reply":"short answer or question"} or, for a draft, {"description":"ready-to-use listing text including any requested translations"}. Keep under 650 characters total. No extra fields.` : "") },
             { role: "user", content },
@@ -306,10 +308,25 @@ export function handler(env, request) {
       tokens = Number.isSafeInteger(result.usage?.total_tokens)
         ? result.usage.total_tokens
         : 0;
-      const output = review(
-        JSON.parse(result.choices[0].message.content),
-        input,
-      );
+      const raw = result.choices?.[0]?.message?.content;
+      let draft;
+      try {
+        draft = JSON.parse(raw.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i, "$1"));
+      } catch {
+        return fail("review", 422);
+      }
+      if (action === "generate" && draft?.description && !draft.blocked) {
+        for (const field of ["features", "keywords"]) {
+          const values = draft[field];
+          if (Array.isArray(values) && values.every(v => typeof v === "string"))
+            draft[field] = values.join(", ");
+        }
+        if (typeof draft.category === "string")
+          draft.category = options.find(x => x.toLowerCase() === draft.category.trim().toLowerCase()) || draft.category;
+        for (const field of ["short","features","subcategory","keywords","cta","seo"])
+          if (draft[field] == null) draft[field] = "";
+      }
+      const output = review(draft, input);
       outcome = output ? "ok" : "blocked";
       return output ? send({ output }) : fail("review", 422);
     } catch {
@@ -320,3 +337,4 @@ export function handler(env, request) {
     }
   };
 }
+
