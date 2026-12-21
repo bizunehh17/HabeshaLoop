@@ -779,10 +779,12 @@ const hlEvents=(()=>{
  function home(){
    if(page.hidden)return;
    page.hidden=true;$("home").hidden=false;document.title=initialTitle;
+   document.querySelector('link[rel="canonical"]').href="https://habeshaloop.com/";
    history.replaceState(null,"",location.pathname);
  }
  if(params.get("events")==="1"&&!["checkout","code","listing","post"].some(x=>params.has(x))){
    page.hidden=false;$("home").hidden=true;document.title="Events & tickets | HabeshaLoop";
+   document.querySelector('link[rel="canonical"]').href="https://habeshaloop.com/?events=1";
    document.querySelector(".brand").href="/";
    for(const id of ["nearMe","savedNav"])$(id).addEventListener("click",home,true);
    document.addEventListener("click",ev=>{if(ev.target.closest('[data-mobile="explore"]'))home()},true);
@@ -914,7 +916,7 @@ const hlEvents=(()=>{
    if(!panel.open)panel.showModal();
    panel.scrollTop=0;feedback.textContent="Loading…";return epoch;
  }
- // Generate the QR entirely in this browser. The printed code also works offline at the door.
+ // Generate the QR entirely in this browser. Manual entry works without a camera.
  async function qr(parent,code){
    try{
      const {default:create}=await import("https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/+esm");
@@ -946,15 +948,18 @@ const hlEvents=(()=>{
          code.append(elem("code","",t.code.match(/.{1,4}/g).join(" ")));
          actions.append(calendar(t.title,t.city,t.info,t.listing),btn("Cancel ticket",async ev=>{
            if(!confirm("Cancel your ticket to "+t.title+" and release the seat?"))return;
-           ev.currentTarget.disabled=true;
+           const cancel=ev.currentTarget;cancel.disabled=true;
            try{
              await request("release",t.listing,{code:t.code});
              if(seq===epoch){
                const x=window.HLCloudRows.find(x=>x.id===t.listing);
-               if(x&&$("detailDialog").open&&activeId===x.id)detail(x);
+               if(x?.event){
+         if($("detailDialog").open&&activeId===x.id)detail(x);
+         else if(!document.querySelector("dialog[open]"))showDetail(x);
+       }
                await wallet();
              }
-           }catch(err){if(seq===epoch)feedback.textContent=err.message}
+           }catch(err){if(seq===epoch){feedback.textContent=err.message;cancel.disabled=false}}
          }));
          code.append(actions);pass.append(code);qr(code,t.code);
        }
@@ -967,26 +972,26 @@ const hlEvents=(()=>{
  $("accountTickets").onclick=()=>wallet();
  function camera(actions,field){
    if(!window.BarcodeDetector||!navigator.mediaDevices?.getUserMedia)return;
-   let stream,timer,video,active=false;
+   let stream,timer,video,active=false,version=0;
    const scan=btn("Scan QR code",async()=>{
      if(active)return stopCamera();
-     active=true;scan.textContent="Stop camera";
+     active=true;const current=++version;scan.textContent="Stop camera";
      try{
        const reader=new BarcodeDetector({formats:["qr_code"]});
        const source=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}}});
-       if(!active||!scan.isConnected){source.getTracks().forEach(t=>t.stop());return}
+       if(!active||version!==current||!scan.isConnected){source.getTracks().forEach(t=>t.stop());return}
        stream=source;video=elem("video");video.playsInline=video.muted=true;video.srcObject=source;
        actions.after(video);await video.play();
-       while(active){
-         const results=await reader.detect(video);if(!active)return;
+       while(active&&version===current){
+         const results=await reader.detect(video);if(!active||version!==current)return;
          const match=results.find(item=>/^[0-9A-F]{20}$/.test(item.rawValue));
          if(match){field.value=match.rawValue;feedback.textContent="Code read. Choose Check in to admit this guest.";stopCamera();return}
          await new Promise(resolve=>{timer=setTimeout(resolve,220)});
        }
-     }catch{if(active){feedback.textContent="Camera unavailable. Enter the code by hand.";stopCamera()}}
+     }catch{if(active&&version===current){feedback.textContent="Camera unavailable. Enter the code by hand.";stopCamera()}}
    });
    stopCamera=()=>{
-     active=false;clearTimeout(timer);stream?.getTracks().forEach(t=>t.stop());video?.remove();scan.textContent="Scan QR code";
+     version++;active=false;clearTimeout(timer);stream?.getTracks().forEach(t=>t.stop());video?.remove();scan.textContent="Scan QR code";
    };
    actions.append(scan);
  }
@@ -1017,6 +1022,13 @@ const hlEvents=(()=>{
  }
  function ready(){
    loaded=true;draw();
+   if(window.HLUser&&!pending){
+     try{
+       const saved=JSON.parse(sessionStorage.getItem("hl-ticket-return")||"null");
+       sessionStorage.removeItem("hl-ticket-return");
+       if(saved?.expires>Date.now()&&!document.querySelector("dialog[open]"))pending=saved.id;
+     }catch{}
+   }
    if(window.HLUser&&pending){
      const target=pending;pending=null;$("accountDialog").close();
      if(target==="wallet")wallet();
@@ -1026,6 +1038,13 @@ const hlEvents=(()=>{
      }
    }
  }
+ // A Google sign-in round trip can reopen a public event, never reserve it.
+ $("googleSignIn").addEventListener("click",()=>{
+   try{
+     if(pending)sessionStorage.setItem("hl-ticket-return",JSON.stringify({id:pending,expires:Date.now()+600000}));
+     else sessionStorage.removeItem("hl-ticket-return");
+   }catch{}
+ },true);
  $("accountDialog").addEventListener("close",()=>{if(!window.HLUser)pending=null});
  return {syncForm,prefill,collect,draw,detail,when,home,ready,manage,wallet};
 })();
@@ -1151,7 +1170,7 @@ function openEditor(x){
  $("postDialog").showModal();
 }
 $("postDialog").addEventListener("close",()=>{
- if(!editing)return;
+ if(!editing){if(!$("title").value)$("postTitle").textContent="Post a listing";return}
  editing=null;
  $("postForm").reset();
  $("postMode").hidden=!window.HLCloud;

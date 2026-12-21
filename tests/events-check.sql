@@ -88,3 +88,21 @@ begin
     exception when others then assert sqlerrm like 'This event has no HabeshaLoop tickets%';end;
 end $$;
 rollback;
+begin;
+do $$
+declare
+  eid uuid:='20000000-0000-4000-8000-000000000001';
+  buyer uuid:='10000000-0000-4000-8000-000000000002';
+begin
+  perform set_config('test.actor',buyer::text,true);
+  perform hl_event_action('reserve',eid);
+  begin perform hl_event_action('cancel_event',eid);raise exception 'foreign cancellation';
+    exception when others then assert sqlerrm like 'Only the organizer%';end;
+  perform set_config('test.actor','10000000-0000-4000-8000-000000000001',true);
+  perform hl_event_action('cancel_event',eid);
+  perform set_config('test.actor',buyer::text,true);
+  assert hl_event_action('wallet')->0->>'state'='Event cancelled';
+  assert hl_event_action('wallet')->0->>'code' is null;
+  assert hl_event_action('availability',eid) is null;
+end $$;
+rollback;

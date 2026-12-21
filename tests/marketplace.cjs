@@ -2,6 +2,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {chromium}=require('playwright');
+const jsQR=require("jsqr");
 const html=fs.readFileSync("index.html","utf8");
 const mock=`
 export function createClient(){
@@ -24,6 +25,7 @@ export function createClient(){
      ad("Private event",{...base,sandbox_only:true}),ad("Ended event",{...base,event_info:{...event_info,ends:date(-1)}}),ad("Waiting event",{...base,hl_reviews:null}));
    window.eventStub=({p_action:a,p_listing:id,p_value:value})=>{
      if(a==="availability")return {remaining:1,mine:!!window.booked};
+     if(a==="release"){window.booked=false;return {released:true}}
      if(a==="reserve"){window.booked=true;return {reserved:true}}
      if(a==="wallet")return window.booked?[{listing:"Free concert",title:"Free concert",info:event_info,city:"Frederick, MD",state:"Ready",code:"1234567890ABCDEF1234"}]:[];
      if(a==="check_in"&&value.code==="1234567890ABCDEF1234")return {capacity:2,booked:1,used:1};
@@ -213,6 +215,9 @@ export function createClient(){
    assert.deepEqual(await page.evaluate(()=>window.attempts),[]);
    assert.deepEqual(errors,[]);
    console.log("PASS",width,"px · guest and owner UI, free drafts, review, billing, renewal, privacy, redirects and HL Assist");
+   await page.goto("https://fixture.local/?post=Events&guest");
+   await el("#eventFields").waitFor({state:"visible"});
+   assert.equal(await el("#postCat").inputValue(),"Events");
    await page.goto("https://fixture.local/?events=1&guest");
    await el("#eventCount").getByText("2 events").waitFor({state:"visible"});
    await fits("body");await fits("#eventFilters");await fits("#eventGrid");
@@ -236,6 +241,19 @@ export function createClient(){
    assert.equal(await el("#ticketBody code").innerText(),"1234 5678 90AB CDEF 1234");
    await el("#ticketBody canvas").waitFor({state:"visible"});
    await fits("#ticketPanel");
+   const pixels=await el("#ticketBody canvas").evaluate(c=>({size:c.width,p:Array.from(c.getContext("2d").getImageData(0,0,c.width,c.height).data)}));
+   assert.equal(jsQR(new Uint8ClampedArray(pixels.p),pixels.size,pixels.size)?.data,"1234567890ABCDEF1234");
+   await page.keyboard.press("Escape");
+   await named("Share listing",el("#detailDialog")).click();
+   assert.match(await el("#captionText").inputValue(),/Free concert/);
+   assert.doesNotMatch(await el("#captionText").inputValue(),/1234|ABCDEF/);
+   await page.keyboard.press("Escape");await named("View my ticket").click();
+   await named("Cancel ticket").waitFor({state:"visible"});
+   await page.evaluate(()=>{window.confirm=()=>true});
+   await named("Cancel ticket").click();
+   await el("#ticketBody").getByText("No free tickets yet.").waitFor({state:"visible"});
+   await page.keyboard.press("Escape");
+   await named("Reserve a free ticket").click();await el("#ticketBody code").waitFor({state:"visible"});
    assert(!JSON.stringify(await page.evaluate(()=>localStorage)).includes("1234567890ABCDEF1234"));
    await page.keyboard.press("Escape");await page.keyboard.press("Escape");
    await click("#myTickets");await el("#ticketBody code").waitFor({state:"visible"});

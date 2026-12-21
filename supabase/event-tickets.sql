@@ -20,6 +20,8 @@ create table hl_private.hl_event_tickets (
 );
 alter table hl_private.hl_event_tickets enable row level security;
 revoke all on hl_private.hl_event_tickets from public,anon,authenticated;
+create policy no_direct_ticket_access on hl_private.hl_event_tickets as restrictive
+  for all to anon,authenticated using(false) with check(false);
 create unique index hl_event_single_seat on hl_private.hl_event_tickets(listing_id,attendee)
   where cancelled_at is null;
 create index hl_event_wallet on hl_private.hl_event_tickets(attendee,booked_at desc);
