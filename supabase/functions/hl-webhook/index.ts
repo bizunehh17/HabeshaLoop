@@ -1,30 +1,38 @@
-import Stripe from "npm:stripe@23.2.0";
-import {createClient} from "npm:@supabase/supabase-js@2.89.0";
+import {adminClient,client,reconcile,verifiedEvent} from "../_shared/billing.ts";
+const ok=(message:string)=>new Response(message,{status:200});
 Deno.serve(async req=>{
- if(req.method!=="POST")return new Response("Method not allowed",{status:405});
- const key=Deno.env.get("HL_STRIPE_TEST_KEY")||"",secret=Deno.env.get("HL_STRIPE_WEBHOOK_SECRET")||"",price=Deno.env.get("HL_STRIPE_TEST_PRICE")||"";
- if(!/^rk_test_|^sk_test_/.test(key)||!secret||!price)return new Response("Sandbox webhook disabled",{status:503});
- const stripe=new Stripe(key,{apiVersion:"2026-11-18.endive"});
- let event:Stripe.Event;
- try{event=await stripe.webhooks.constructEventAsync(await req.text(),req.headers.get("stripe-signature")||"",secret,undefined,Stripe.createSubtleCryptoProvider())}catch{return new Response("Invalid signature",{status:400})}
- if(event.livemode)return new Response("Live events disabled",{status:400});
- const db=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{auth:{persistSession:false}});
- try{
- if(event.type==="checkout.session.completed"||event.type==="checkout.session.async_payment_succeeded"){
- const s=event.data.object as Stripe.Checkout.Session;
- if(s.mode!=="payment"||s.payment_status!=="paid"||s.metadata?.app!=="habeshaloop-test-v1")return new Response("Ignored");
- const line=await stripe.checkout.sessions.listLineItems(s.id,{limit:5});
- if(line.data.length!==1||line.data[0].price?.id!==price||line.data[0].quantity!==1)return new Response("Unexpected product",{status:400});
- const {listing_id,user_id}=s.metadata;
- const {data:l,error:le}=await db.from("hl_listings").select("id,owner_id,hl_reviews!inner(status)").eq("id",listing_id).eq("owner_id",user_id).eq("hl_reviews.status","approved").maybeSingle();
- if(le)return new Response("Database unavailable",{status:500});
- if(!l)return new Response("Listing unavailable; manual review required",{status:409});
- const expires=new Date(event.created*1000+7*24*60*60*1000).toISOString();
- const {error}=await db.from("hl_promotions").insert({checkout_id:s.id,listing_id,owner_id:user_id,expires_at:expires});
- if(error&&error.code!=="23505")throw error;
- }
- // Failed asynchronous payments do not create entitlements. A refund/dispute
- // workflow and automatic revocations must be added before live activation.
- return new Response("Received");
- }catch{return new Response("Retry later",{status:500})}
+  if (req.method!=="POST") return new Response("Method not allowed",{status:405});
+  const signature=req.headers.get("stripe-signature")||"";
+  const event=signature && await verifiedEvent(await req.text(),signature);
+  if (!event) return new Response("Invalid signature",{status:400});
+  const {type,livemode:live,id,created}=event;
+  const obj=event.data.object as any;
+  const stripe=client(live);
+  try {
+    let sessionId:string;
+    if (["checkout.session.completed","checkout.session.async_payment_succeeded",
+         "checkout.session.async_payment_failed","checkout.session.expired"].includes(type)) {
+      sessionId=obj.id;
+    } else if (["charge.refunded","charge.dispute.created","charge.dispute.closed","charge.dispute.updated",
+                "refund.created","refund.updated","refund.failed"].includes(type)) {
+      let pi=typeof obj.payment_intent==="string"?obj.payment_intent:obj.payment_intent?.id;
+      if (!pi && obj.charge) {
+        const charge=await stripe.charges.retrieve(typeof obj.charge==="string"?obj.charge:obj.charge.id);
+        pi=typeof charge.payment_intent==="string"?charge.payment_intent:charge.payment_intent?.id;
+      }
+      if (!pi) return ok("Ignored");
+      const sessions=await stripe.checkout.sessions.list({payment_intent:pi,limit:2});
+      if (sessions.data.length!==1) return ok("Ignored");
+      sessionId=sessions.data[0].id;
+    } else return ok("Ignored");
+    const session=await stripe.checkout.sessions.retrieve(sessionId);
+    const result=await reconcile(stripe,adminClient(),session,live,id,type,created);
+    console.info("billing event",live?"live":"sandbox",type,id,result);
+    return ok("Received");
+  } catch (e) {
+    const reason=e instanceof Error && ["ledger","order","intent","charge","review","database"].includes(e.message)
+      ? e.message : "provider";
+    console.error("billing retry",id,type,reason);
+    return new Response("Retry later",{status:503});
+  }
 });

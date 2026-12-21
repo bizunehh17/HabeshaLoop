@@ -45,10 +45,34 @@
  const fmtDate=d=>new Date(d).toLocaleString();
  const profile=async()=>{if(!user)return;const p=unwrap(await db.from("hl_profiles").select("display_name").eq("user_id",user.id).maybeSingle());q("profileName").value=p?.display_name||"";};
  async function imageUrl(path){if(!path)return "";const {data,error}=await db.storage.from("habeshaloop-images").createSignedUrl(path,600);return error?"":data?.signedUrl||"";}
- async function sync(){const seq=++generation;const rows=unwrap(await db.from("hl_listings").select("*,hl_reviews(status,verified)").order("created_at",{ascending:false}).limit(250));
- const promos=unwrap(await db.from("hl_promotions").select("listing_id,expires_at,package").gt("expires_at",new Date().toISOString()).limit(250));
- const savedRows=user?unwrap(await db.from("hl_saved").select("listing_id").eq("user_id",user.id)):[];if(seq!==generation)return;
- const visible=rows.filter(r=>r.hl_reviews?.status==="approved"||r.owner_id===user?.id).map(async r=>({id:r.id,title:r.title,category:r.category,serviceType:r.service_type||null,city:r.city+", "+r.state,state:r.state,price:r.price,desc:r.description,created:Date.parse(r.created_at),kind:"public",owner:r.owner_id,approved:r.hl_reviews?.status==="approved",verified:!!r.hl_reviews?.verified,premium:promos.some(p=>p.listing_id===r.id&&p.package==="premium"),featured:promos.some(p=>p.listing_id===r.id&&p.package==="featured"),image:await imageUrl(r.image_path)}));const listings=await Promise.all(visible);if(seq!==generation)return;window.HLCloudRows=listings;window.HLCloudSaved=new Set(savedRows.map(x=>x.listing_id));cities();render();}
+ const hasTerm=r=>r.legacy_listing===true||(Date.parse(r.visible_from)<=Date.now()&&Date.parse(r.visible_until)>Date.now());
+ const visibleAd=r=>!r.sandbox_only&&r.hl_reviews?.status==="approved"&&hasTerm(r);
+ async function cloudRow(r,promos){
+   const promoted=pkg=>promos.find(p=>p.listing_id===r.id&&p.package===pkg&&Date.parse(p.expires_at)>Date.now());
+   return {id:r.id,title:r.title,category:r.category,serviceType:r.service_type||null,city:r.city+", "+r.state,state:r.state,
+     price:r.price,desc:r.description,created:Date.parse(r.visible_from||r.created_at),kind:"public",owner:r.owner_id,
+     approved:visibleAd(r),verified:!!r.hl_reviews?.verified,premium:!!promoted("premium"),featured:!!promoted("featured"),
+     image:await imageUrl(r.image_path),until:r.visible_until};
+ }
+ let expiryTimer;
+ async function sync(){
+   const seq=++generation;
+   const rows=unwrap(await db.from("hl_listings").select("*,hl_reviews(status,verified)").order("created_at",{ascending:false}).limit(250));
+   const promos=unwrap(await db.from("hl_promotions").select("listing_id,expires_at,package").gt("expires_at",new Date().toISOString()).limit(250));
+   const savedRows=user?unwrap(await db.from("hl_saved").select("listing_id").eq("user_id",user.id)):[];
+   if(seq!==generation)return;
+   const listings=await Promise.all(rows.filter(visibleAd).map(r=>cloudRow(r,promos)));
+   if(seq!==generation)return;
+   window.HLCloudRows=listings;window.HLCloudSaved=new Set(savedRows.map(x=>x.listing_id));cities();render();
+   clearTimeout(expiryTimer);
+   const next=Math.min(...listings.map(x=>Date.parse(x.until)).concat(promos.map(p=>Date.parse(p.expires_at))).filter(Number.isFinite));
+   if(Number.isFinite(next))expiryTimer=setTimeout(()=>{
+     window.HLCloudRows=window.HLCloudRows.filter(x=>!x.until||Date.parse(x.until)>Date.now());
+     for(const x of window.HLCloudRows)for(const p of promos)if(p.listing_id===x.id&&Date.parse(p.expires_at)<=Date.now())x[p.package]=false;
+     if(listings.some(x=>x.id===activeId&&x.until&&Date.parse(x.until)<=Date.now()))q("detailDialog").close();
+     cities();render();sync().catch(()=>{});
+   },Math.min(2147483000,Math.max(20,next-Date.now()+25)));
+ }
  async function refreshSession(){const res=await db.auth.getSession();if(res.error)throw res.error;const nextUser=res.data.session?.user||null;if(user?.id!==nextUser?.id){++generation;window.dispatchEvent(new Event("hl-user-change"));window.HLCloudRows=[];window.HLCloudSaved=new Set();activeConversation=null;q("messages").replaceChildren();q("threads").replaceChildren();q("messageForm").hidden=true;cities();render();}user=nextUser;admin=false;window.HLUser=user; q("authGuest").hidden=!!user;q("authForm").hidden=!!user;q("signupNav").hidden=!!user;q("googleSignIn").hidden=!!user||!googleReady;q("googleSignIn").disabled=!googleReady;q("googleSignIn").textContent=googleReady?"Continue with Google":"Google login (setup pending)";q("accountPanel").hidden=!user;q("inboxNav").hidden=!user;q("accountNav").textContent=user?"My account":"Sign in";q("accountEmail").textContent=user?.email||"";if(user){q("authTitle").textContent="My HabeshaLoop account";confirmationPending=false;}else if(q("authTitle").textContent==="My HabeshaLoop account"){updateAuthMode("signin");}q("cloudStatus").textContent=user?"Signed in.": "Browse public ads or sign in to post.";if(user){admin=!!unwrap(await db.from("hl_admins").select("user_id").eq("user_id",user.id).maybeSingle());await profile()}q("adminNav").hidden=!admin;await sync();
  if(user&&pendingListing){
    const listing=window.HLCloudRows.find(x=>x.id===pendingListing);
@@ -66,53 +90,147 @@
  q("googleSignIn").onclick=()=>run(async()=>{if(!googleReady)throw Error("Google OAuth is not configured.");unwrap(await db.auth.signInWithOAuth({provider:"google",options:{redirectTo:root()}}))});
  q("logout").onclick=()=>run(async()=>{unwrap(await db.auth.signOut());confirmationPending=false;updateAuthMode("signin");await refreshSession();status("Signed out. You can sign in or create an account.")});
  if(q("deleteAccount"))q("deleteAccount").onclick=()=>run(async()=>{signed();if(prompt("To permanently delete your account, listings, messages and saved cloud data, type DELETE MY ACCOUNT")!=="DELETE MY ACCOUNT")return;q("deleteAccount").disabled=true;try{const result=await db.functions.invoke("hl-delete-account",{body:{confirmation:"DELETE MY ACCOUNT"}});if(result.error||result.data?.deleted!==true)throw Error("Account deletion did not complete. Please try again.");await db.auth.signOut({scope:"local"});window.HLCloudRows=[];window.HLCloudSaved=new Set();activeConversation=null;await refreshSession();status("Your account was deleted.");}finally{q("deleteAccount").disabled=false;}});
- const management=add(q("accountPanel"),"section","","modrow");
- const managementBody=add(management,"div","");
- const testUser=()=>admin&&user?.id==="f2b29aa4-2858-4b1f-945b-68d88036487f"&&user.email?.toLowerCase()==="hello@habeshaloop.com"&&!!user.email_confirmed_at;
- let managementSeq=0;
- window.addEventListener("hl-user-change",()=>{managementSeq++;clear(managementBody)});
- q("accountDialog").addEventListener("close",()=>{managementSeq++;clear(managementBody)});
- async function privateCheckout(id,pkg){
-   const owner=signed().id;
-   if(!testUser())throw Error("Private sandbox access only.");
-   const {data,error}=await db.functions.invoke("hl-checkout",{body:{listing_id:id,package:pkg,mode:"test",livemode:false}});
-   if(error)throw Error((await error.context?.json?.().catch(()=>null))?.error||error.message);
-   if(user?.id!==owner)throw Error("Account changed.");
-   const u=new URL(data.url);
-   if(u.protocol!=="https:"||u.hostname!=="checkout.stripe.com")throw Error("Invalid checkout destination.");
-   location.assign(u.href);
+ const management=add(q("accountPanel"),"section");
+ management.id="hlBilling";
+ q("profileForm").before(management);
+ add(management,"h3","Listings and payments");
+ const tabs=add(management,"div","","billing-tabs");
+ const managementBody=add(management,"div");
+ managementBody.setAttribute("aria-live","polite");
+ let managementSeq=0,checkoutBusy=false;
+ function resetBilling(){managementSeq++;clear(managementBody);for(const b of tabs.children)b.setAttribute("aria-pressed","false")}
+ window.addEventListener("hl-user-change",resetBilling);
+ q("accountDialog").addEventListener("close",resetBilling);
+ const rates={
+   standard:"Standard · $5 for 30 days",
+   featured:"Featured · $4.99 for 7 days",
+   premium:"Premium · $9.99 for 30 days"
+ };
+ const paidLabels={pending:"Checkout pending",failed:"Payment failed",expired:"Checkout expired",refunded:"Refunded",
+   disputed:"Dispute under review",partial_refund_review:"Partial refund under review",dispute_lost:"Payment reversed"};
+ const inReview=p=>p?.status==="disputed"||p?.status==="partial_refund_review";
+ const current=p=>p?.status==="paid"&&Date.parse(p.expires_at)>Date.now();
+ const historyLabel=p=>p.status==="paid"?(p.expires_at?(current(p)?"Paid":"Paid · term ended"):"Paid · waiting for approval"):paidLabels[p.status]||"Processing";
+ async function billingCall(body){
+   const {data,error}=await db.functions.invoke("hl-checkout",{body});
+   if(error)throw Error((await error.context?.json?.().catch(()=>null))?.error||"Could not reach checkout. Try again later.");
+   return data;
  }
- async function manage(view){
-   const owner=signed().id,seq=++managementSeq;
-   clear(managementBody);add(managementBody,"p","Loading…","muted");
-   const rows=unwrap(await db.from("hl_listings").select("id,title,description,hl_reviews(status)").eq("owner_id",owner).order("created_at",{ascending:false}).limit(100));
-   const history=view==="payments"||view==="promotions"?unwrap(await db.rpc("hl_my_payment_history")):[];
-   if(seq!==managementSeq||user?.id!==owner)return;
-   clear(managementBody);
-   if(view==="payments"||view==="promotions"){
-     add(managementBody,"h3",view==="payments"?"Payment history":"Manage promotions");
-     if(!history.length)add(managementBody,"p","No payment records yet.","muted");
-     for(const p of history){const box=add(managementBody,"section","","modrow");add(box,"strong",(rows.find(r=>r.id===p.listing_id)?.title||"Listing")+" — "+p.package);add(box,"p","$"+(p.amount_cents/100).toFixed(2)+" • "+p.status+" • "+(p.livemode?"Live":"Sandbox"));if(p.expires_at)add(box,"p","Expires: "+fmtDate(p.expires_at));}
-     add(managementBody,"p","Live promotion purchases are temporarily unavailable.","muted");
-   }else{
-     add(managementBody,"h3",view==="drafts"?"Drafts and pending listings":"My listings");
-     const list=rows.filter(r=>view!=="drafts"||r.hl_reviews?.status!=="approved");
-     if(!list.length)add(managementBody,"p","No listings in this section.","muted");
-     for(const r of list){const box=add(managementBody,"section","","modrow");add(box,"strong",r.title);add(box,"p",r.hl_reviews?.status||"Private / pending");add(box,"p",r.description);}
+ function buy(el,r,pkg,label,enabled){
+   const b=button(el,(r.sandbox_only?"Sandbox · ":"")+label,async()=>{
+     if(checkoutBusy||!enabled)return;
+     const owner=signed().id;
+     if(r.owner_id!==owner)throw Error("Sign in as the owner of this listing.");
+     checkoutBusy=true;b.disabled=true;b.textContent="Opening Stripe…";
+     try{
+       const live=!r.sandbox_only;
+       const {url}=await billingCall({listing_id:r.id,package:pkg,mode:live?"live":"test"});
+       if(owner!==user?.id)throw Error("Account changed. Please sign in again.");
+       const u=new URL(url);
+       if(u.origin!=="https://checkout.stripe.com"||u.username||u.password||
+          !u.pathname.includes(live?"/cs_live_":"/cs_test_"))throw Error("Invalid checkout destination.");
+       location.assign(u.href);
+     }finally{checkoutBusy=false;b.disabled=false;b.textContent=(r.sandbox_only?"Sandbox · ":"")+label}
+   });
+   b.disabled=!enabled;
+ }
+ function renderBilling(box,r,history,liveEnabled){
+   const sandbox=r.sandbox_only, enabled=sandbox||liveEnabled;
+   const entries=history.filter(p=>p.listing_id===r.id&&p.livemode!==sandbox);
+   const standard=entries.find(p=>p.package==="standard");
+   const approved=r.hl_reviews?.status==="approved", active=hasTerm(r);
+   if(sandbox)add(box,"p","Private sandbox · never public","billing-label");
+   if(!approved){
+     add(box,"p",r.hl_reviews?.status==="rejected"?"Not approved · edit and resubmit":"Waiting for review","billing-label");
+     add(box,"p",standard?.status==="paid"&&!standard.expires_at?"Payment received. Your term starts after approval.":active?"Your existing term continues while changes are reviewed.":"You can pay after approval.","billing-note");
+     return;
    }
-   if(testUser()){
-     add(managementBody,"h3","Private sandbox testing");
-     add(managementBody,"p","Test cards only. No real charges or public promotions.","muted");button(managementBody,"Verify production prices (no charge)",async()=>{const {data,error}=await db.functions.invoke("hl-checkout",{body:{action:"verify_production_prices"}});if(error)throw Error((await error.context?.json?.().catch(()=>null))?.error||"Production price verification failed");if(!data?.passed)throw Error("Production price verification failed");alert("Production price verification passed for Featured and Premium. No charge created.")});
-     for(const [id,pkg,label] of [["a7700000-0000-4000-8000-000000000001","featured","Featured — $4.99 / 7 days"],["a7700000-0000-4000-8000-000000000002","premium","Premium — $9.99 / 30 days"]]){
-       const r=rows.find(x=>x.id===id&&!x.hl_reviews?.status);
-       if(!r)continue;
-       const box=add(managementBody,"section","","modrow");add(box,"strong",r.title);
-       const b=button(box,"Test payment: "+label,async()=>{b.disabled=true;try{await privateCheckout(id,pkg)}finally{b.disabled=false}});
+   if(!active){
+     if(inReview(standard)){
+       add(box,"p",paidLabels[standard.status]+". Please contact support.","billing-label");return;
+     }
+     if(standard?.status==="paid"&&!standard.expires_at){
+       add(box,"p","Payment received · checking activation","billing-label");return;
+     }
+     const ended=r.visible_until&&Date.parse(r.visible_until)<=Date.now();
+     add(box,"p",ended?"Expired "+fmtDate(r.visible_until):"Approved · ready to publish","billing-label");
+     if(standard&&standard.status!=="paid")add(box,"p",historyLabel(standard),"billing-note");
+     add(box,"p","30 days from payment verification. No automatic renewal.","billing-note");
+     buy(box,r,"standard",standard?.status==="pending"?"Resume checkout · $5":ended?"Renew for $5":"Pay $5 and publish",enabled);
+   }else{
+     add(box,"p",r.legacy_listing?"Published · existing listing, no fee due":(sandbox?"Test term ends ":"Published until ")+fmtDate(r.visible_until),"billing-label");
+     if(!r.legacy_listing)add(box,"p","Renew manually for $5 after expiry. Edits do not reset the end date.","billing-note");
+     add(box,"h4","Optional promotions");
+     add(box,"p","Promotions run only while your listing is visible. They do not extend its end date.","billing-note");
+     for(const pkg of ["featured","premium"]){
+       const last=entries.find(p=>p.package===pkg);
+       if(current(last))add(box,"p",rates[pkg]+" · active until "+fmtDate(last.expires_at));
+       else if(inReview(last))add(box,"p",rates[pkg]+" · "+historyLabel(last));
+       else buy(box,r,pkg,(last?.status==="pending"?"Resume · ":"")+rates[pkg],enabled);
      }
    }
+   if(!enabled)add(box,"p","Checkout is temporarily unavailable. Your listing is saved.","notice");
  }
- add(management,"h3","Manage your account");
- for(const [label,view] of [["My Listings","listings"],["Drafts & pending","drafts"],["Manage promotions","promotions"],["Payment history","payments"]]){const b=button(management,label,()=>manage(view));management.insertBefore(b,managementBody);}
+ async function manage(view){
+   const who=signed().id,seq=++managementSeq;
+   for(const b of tabs.children)b.setAttribute("aria-pressed",String(b.dataset.view===view));
+   clear(managementBody);add(managementBody,"p","Loading…","muted");
+   const [ads,fees,extras,availability]=await Promise.all([
+     db.from("hl_listings").select("*,hl_reviews(status,verified)").eq("owner_id",who).order("created_at",{ascending:false}).limit(250),
+     db.rpc("hl_my_listing_history"),db.rpc("hl_my_payment_history"),billingCall({action:"availability"}).catch(()=>({enabled:false}))
+   ]);
+   if(seq!==managementSeq||user?.id!==who)return;
+   clear(managementBody);
+   if(ads.error||fees.error||extras.error){add(managementBody,"p","Could not load payments. Refresh before trying checkout again.","notice");button(managementBody,"Refresh",()=>manage(view));return}
+   const rows=ads.data,history=[...fees.data,...extras.data].sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));
+   add(managementBody,"h3",({listings:"My listings",drafts:"Drafts and pending",payments:"Payment history",promotions:"Manage promotions"})[view]);
+   if(view==="payments"){
+     if(!history.length)add(managementBody,"p","No payments yet.","muted");
+     for(const p of history){
+       const box=add(managementBody,"section","","payment-box");
+       add(box,"h4",rows.find(r=>r.id===p.listing_id)?.title||"Previous listing");
+       add(box,"p",(p.livemode?"":"Sandbox · ")+p.package[0].toUpperCase()+p.package.slice(1)+" · $"+(p.amount_cents/100).toFixed(2));
+       add(box,"p",historyLabel(p),"billing-label");
+       add(box,"p","Checkout started "+fmtDate(p.created_at),"billing-note");
+       if(p.status==="paid"&&p.expires_at)add(box,"p",(current(p)?"Ends ":"Ended ")+fmtDate(p.expires_at),"billing-note");
+     }
+     const support=add(managementBody,"a","Payment or refund help");
+     support.href="mailto:hello@habeshaloop.com?subject=Listing%20payment%20support";
+   }else{
+     const list=rows.filter(r=>view==="drafts"?r.hl_reviews?.status!=="approved":view==="promotions"?hasTerm(r)&&r.hl_reviews?.status==="approved":true);
+     if(view==="drafts"){
+       add(managementBody,"p","Local drafts stay on this device. Open a draft to submit it for review.","billing-note");
+       for(const local of custom){
+         const box=add(managementBody,"section","","payment-box");
+         add(box,"h4",local.title);button(box,"Edit draft",()=>{q("accountDialog").close();openEditor(local)});
+       }
+     }
+     if(!list.length&&!(view==="drafts"&&custom.length))add(managementBody,"p",view==="promotions"?"Publish a listing to add a promotion.":"No listings in this section.","muted");
+     for(const r of list){
+       const box=add(managementBody,"section","","payment-box");
+       add(box,"h4",r.title);add(box,"p",r.city+", "+r.state+" · "+r.category,"muted");
+       renderBilling(box,r,history,availability.enabled===true);
+       button(box,"View or edit listing",async()=>{
+         const x=await cloudRow(r,[]);
+         if(seq!==managementSeq||user?.id!==who)return;
+         q("accountDialog").close();showDetail(x);
+       });
+     }
+   }
+   button(managementBody,"Refresh",async()=>{await sync();await manage(view)});
+ }
+ for(const [label,view] of [["My listings","listings"],["Drafts & pending","drafts"],["Manage promotions","promotions"],["Payment history","payments"]]){
+   const b=button(tabs,label,()=>manage(view));b.dataset.view=view;b.setAttribute("aria-pressed","false");
+ }
+ async function checkoutReturn(){
+   const u=new URL(location.href),result=u.searchParams.get("checkout");
+   if(!["cancelled","return"].includes(result))return;
+   u.searchParams.delete("checkout");window.history.replaceState(null,"",u.href);
+   openAuth();
+   status(result==="cancelled"?"Checkout cancelled. You can resume from My listings.":"Checking payment status. Only verified Stripe payments activate a placement.");
+   if(user)await manage(result==="cancelled"?"listings":"payments");
+   else status("Sign in to check your listings and payment history.");
+ }
  const profileButton=q("profileForm").querySelector("button");
  const profileNote=add(q("profileForm"),"p","","muted");
  profileNote.setAttribute("role","status");
@@ -206,10 +324,14 @@
    status("Changes submitted for moderation.");
    await sync().catch(()=>status("Changes saved. Refresh to update your listings."));
  },
- async publish(data,file){signed();let path=null;if(file){if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5242880)throw Error("Choose a JPEG, PNG or WebP up to 5 MB.");path=user.id+"/"+crypto.randomUUID()+"."+({ "image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[file.type]);unwrap(await db.storage.from("habeshaloop-images").upload(path,file,{upsert:false,contentType:file.type}));}const result=await db.from("hl_listings").insert({title:data.title,category:data.category,service_type:data.serviceType||null,state:data.state,city:data.city.replace(/,\s*[A-Z]{2}\s*$/,""),price:data.price,description:data.desc,image_path:path});if(result.error){if(path)await db.storage.from("habeshaloop-images").remove([path]);throw Error(result.error.message)}await sync();status("Listing submitted for moderation.");},
+ async publish(data,file){signed();let path=null;if(file){if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5242880)throw Error("Choose a JPEG, PNG or WebP up to 5 MB.");path=user.id+"/"+crypto.randomUUID()+"."+({ "image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[file.type]);unwrap(await db.storage.from("habeshaloop-images").upload(path,file,{upsert:false,contentType:file.type}));}const result=await db.from("hl_listings").insert({title:data.title,category:data.category,service_type:data.serviceType||null,state:data.state,city:data.city.replace(/,\s*[A-Z]{2}\s*$/,""),price:data.price,description:data.desc,image_path:path});if(result.error){if(path)await db.storage.from("habeshaloop-images").remove([path]);throw Error(result.error.message)}await sync().catch(()=>{});status("Listing submitted for moderation.");},
  async save(id){signed();if(window.HLCloudSaved.has(id))unwrap(await db.from("hl_saved").delete().eq("user_id",user.id).eq("listing_id",id));else unwrap(await db.from("hl_saved").insert({listing_id:id}));await sync()},
- async remove(x){signed();if(x.owner!==user.id)throw Error("You do not own this listing.");if(!confirm("Remove this public listing?"))return;const row=unwrap(await db.from("hl_listings").select("image_path").eq("id",x.id).single());unwrap(await db.from("hl_listings").delete().eq("id",x.id));if(row.image_path)await db.storage.from("habeshaloop-images").remove([row.image_path]);q("detailDialog").close();await sync()},
- async showActions(x){const el=q("cloudActions");clear(el);if(x.kind!=="public")return;if(!user){button(el,"Sign in to contact",async()=>{q("detailDialog").close();q("accountDialog").showModal()});return}if(x.owner===user.id){button(el,"Remove listing",()=>window.HLCloud.remove(x));button(el,"Request business verification",async()=>{const url=prompt("Enter your public business website (HTTPS). Do not share private documents.");if(!url)return;const u=new URL(url);if(u.protocol!=="https:")throw Error("Enter an HTTPS website.");unwrap(await db.from("hl_verification_requests").insert({listing_id:x.id,evidence_url:u.href}));alert("Verification request submitted.")});if(x.approved){const panel=add(el,"section","","modrow");add(panel,"h3","Promote your listing");add(panel,"p","One-time payments. No automatic renewal.","muted");for(const [pkg,label] of [["featured","Featured — $4.99 / 7 days"],["premium","Premium — $9.99 / 30 days"]]){const b=button(panel,label,async()=>{if(C.livePaymentsEnabled!==true)throw Error("Live promotions are not available yet.");const owner=signed().id;const {data,error}=await db.functions.invoke("hl-checkout",{body:{listing_id:x.id,package:pkg,mode:"live",livemode:true}});if(error)throw Error((await error.context?.json?.().catch(()=>null))?.error||error.message);if(user?.id!==owner)throw Error("Account changed.");const u=new URL(data.url);if(u.protocol!=="https:"||u.hostname!=="checkout.stripe.com")throw Error("Invalid checkout destination.");location.assign(u.href)});b.disabled=C.livePaymentsEnabled!==true;}if(C.livePaymentsEnabled!==true)add(panel,"p","Paid promotions coming soon.","muted");}}else if(x.approved){button(el,"Message advertiser",()=>window.HLCloud.startChat(x));button(el,"Report listing",async()=>{const reason=prompt("Why are you reporting this listing?");if(!reason?.trim())return;unwrap(await db.from("hl_reports").insert({listing_id:x.id,reason:reason.trim().slice(0,500)}));alert("Report submitted.")})}}
+ async remove(x){signed();if(x.owner!==user.id)throw Error("You do not own this listing.");if(!confirm("Remove this listing? Any active placement will end. Contact support for refund questions."))return;const row=unwrap(await db.from("hl_listings").select("image_path").eq("id",x.id).single());unwrap(await db.from("hl_listings").delete().eq("id",x.id));if(row.image_path)await db.storage.from("habeshaloop-images").remove([row.image_path]);q("detailDialog").close();await sync()},
+ async showActions(x){const el=q("cloudActions");clear(el);if(x.kind!=="public")return;if(!user){button(el,"Sign in to contact",async()=>{q("detailDialog").close();q("accountDialog").showModal()});return}if(x.owner===user.id){button(el,"Remove listing",()=>window.HLCloud.remove(x));button(el,"Request business verification",async()=>{const url=prompt("Enter your public business website (HTTPS). Do not share private documents.");if(!url)return;const u=new URL(url);if(u.protocol!=="https:")throw Error("Enter an HTTPS website.");unwrap(await db.from("hl_verification_requests").insert({listing_id:x.id,evidence_url:u.href}));alert("Verification request submitted.")});
+     button(el,"Manage listing and payments",async()=>{
+       q("detailDialog").close();openAuth();await manage("listings");
+     });
+   }else if(x.approved){button(el,"Message advertiser",()=>window.HLCloud.startChat(x));button(el,"Report listing",async()=>{const reason=prompt("Why are you reporting this listing?");if(!reason?.trim())return;unwrap(await db.from("hl_reports").insert({listing_id:x.id,reason:reason.trim().slice(0,500)}));alert("Report submitted.")})}}
  };
  async function inbox(){signed();const el=q("threads");clear(el);const rows=unwrap(await db.from("hl_conversations").select("id,listing_id,created_at,hl_listings(title)").order("created_at",{ascending:false}).limit(100));if(!rows.length)add(el,"p","No conversations yet.");rows.forEach(r=>button(el,r.hl_listings?.title||"Listing conversation",()=>conversation(r.id,r.hl_listings?.title)))}
  async function conversation(id,title){
@@ -237,10 +359,10 @@
      if(id===activeConversation&&who===user?.id){field.value="";await conversation(id)}
    }finally{field.disabled=false;if(activeConversation===id)field.focus()}
  })};
- async function moderation(){if(!admin)throw Error("Administrator access required.");const el=q("moderationList");clear(el);const rows=unwrap(await db.from("hl_listings").select("*,hl_reviews(status,verified)").order("created_at",{ascending:false}).limit(200));const requests=unwrap(await db.from("hl_verification_requests").select("*").limit(200));const reports=unwrap(await db.from("hl_reports").select("*").limit(200));for(const r of rows){const box=add(el,"section","","modrow");add(box,"h3",r.title+" • "+(r.hl_reviews?.status||"pending"));add(box,"p",r.category+(r.service_type?" • "+r.service_type:"")+" — "+r.city+", "+r.state);add(box,"p",r.description);if(r.image_path){const image=document.createElement("img");image.src=await imageUrl(r.image_path);image.alt="Submitted listing photograph";image.style.maxWidth="160px";box.append(image)}const req=requests.filter(x=>x.listing_id===r.id);for(const v of req)add(box,"p","Verification evidence: "+v.evidence_url);for(const p of reports.filter(x=>x.listing_id===r.id))add(box,"p","Report: "+p.reason);const review=async(status,verified)=>{const prior=unwrap(await db.from("hl_reviews").select("listing_id").eq("listing_id",r.id).maybeSingle());unwrap(prior?await db.from("hl_reviews").update({status,verified,reviewed_at:new Date().toISOString()}).eq("listing_id",r.id):await db.from("hl_reviews").insert({listing_id:r.id,status,verified}));await moderation();await sync()};button(box,"Approve",()=>review("approved",false));button(box,"Reject / unpublish",()=>review("rejected",false));if(req.length)button(box,"Approve and verify (after manual review)",()=>review("approved",true));}}
+ async function moderation(){if(!admin)throw Error("Administrator access required.");const el=q("moderationList");clear(el);const rows=unwrap(await db.from("hl_listings").select("*,hl_reviews(status,verified)").order("created_at",{ascending:false}).limit(200));const requests=unwrap(await db.from("hl_verification_requests").select("*").limit(200));const reports=unwrap(await db.from("hl_reports").select("*").limit(200));for(const r of rows){if(r.sandbox_only)continue;const box=add(el,"section","","modrow");add(box,"h3",r.title+" • "+(r.sandbox_only?"PRIVATE SANDBOX":r.hl_reviews?.status==="approved"?(hasTerm(r)?"Published":"Approved · waiting for payment or renewal"):r.hl_reviews?.status||"pending"));add(box,"p",r.category+(r.service_type?" • "+r.service_type:"")+" — "+r.city+", "+r.state);add(box,"p",r.description);if(r.image_path){const image=document.createElement("img");image.src=await imageUrl(r.image_path);image.alt="Submitted listing photograph";image.style.maxWidth="160px";box.append(image)}const req=requests.filter(x=>x.listing_id===r.id);for(const v of req)add(box,"p","Verification evidence: "+v.evidence_url);for(const p of reports.filter(x=>x.listing_id===r.id))add(box,"p","Report: "+p.reason);const review=async(status,verified)=>{const prior=unwrap(await db.from("hl_reviews").select("listing_id").eq("listing_id",r.id).maybeSingle());unwrap(prior?await db.from("hl_reviews").update({status,verified,reviewed_at:new Date().toISOString()}).eq("listing_id",r.id):await db.from("hl_reviews").insert({listing_id:r.id,status,verified}));await moderation();await sync()};button(box,r.legacy_listing||hasTerm(r)?"Approve":"Approve for checkout",()=>review("approved",false));button(box,"Reject / unpublish",()=>review("rejected",false));if(req.length)button(box,"Approve and verify (after manual review)",()=>review("approved",true));}}
  q("adminNav").onclick=()=>run(async()=>{q("adminDialog").showModal();await moderation()});
  db.auth.onAuthStateChange((event)=>{setTimeout(()=>run(async()=>{await refreshSession();if(event==="PASSWORD_RECOVERY"){q("recoveryForm").hidden=false;q("accountDialog").showModal()}}),0)});
- await refreshSession();setInterval(()=>{if(!document.hidden)sync().catch(()=>{});},480000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync().catch(()=>{});});q("postMode").hidden=false; q("publishMode").hidden=false; q("postNotice").textContent="Publish a moderated public advertisement when signed in, or keep a local draft. Do not share private information.";
+ await refreshSession();await checkoutReturn();setInterval(()=>{if(!document.hidden)sync().catch(()=>{});},480000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync().catch(()=>{});});q("postMode").hidden=false; q("publishMode").hidden=false; configurePostMode();
  }catch(e){authReady=false;updateBusy(false);status("Cloud service unavailable: "+(e.message||"please retry"));console.error("HabeshaLoop cloud initialization failed")}
 })();
 /* Bundled listing assistant */
@@ -303,7 +425,7 @@
     shorten: "Shorten Description",
     translate: "Translate Listing",
     keywords: "Generate Keywords",
-    chat: "Ask HabeshaAI",
+    chat: "Ask HL Assist",
   };
   const languages = [
     "English",
@@ -324,7 +446,7 @@
   ];
   function open(chat) {
     if (!window.HLCloud?.user) return window.HLAuthOpen ? window.HLAuthOpen() : q("accountNav").click();
-    const current = start("✦ HabeshaAI Assistance");
+    const current = start("✦ HL Assist");
     add(modal, "h3", "Your Smart Assistant for Better Listings.");
     add(
       modal,
@@ -669,7 +791,7 @@
   q("aiStart").onclick = () => open(false);
   q("aiChat").onclick = () => open(true);
   q("aiManage").onclick = async () => {
-    const current = start("HabeshaAI administration");
+    const current = start("HL Assist administration");
     const status = add(modal, "p", "Loading…");
     status.setAttribute("role", "status");
     const panel = add(modal, "div");

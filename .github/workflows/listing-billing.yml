@@ -1,0 +1,24 @@
+name: Listing and billing regression tests
+on:
+  push:
+    branches: [main, billing/standard-30-days]
+    paths: ['index.html', 'cloud*.js', 'tests/**', 'supabase/functions/**', '.github/workflows/listing-billing.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  marketplace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --check cloud-config.js && node --check cloud.js
+      - run: node --test tests/billing.test.cjs
+      - run: npm install --ignore-scripts --no-save --no-audit --no-fund playwright@1.56.1
+      - run: ./node_modules/.bin/playwright install chromium --only-shell
+      - run: node tests/marketplace.cjs
