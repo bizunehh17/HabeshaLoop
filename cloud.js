@@ -102,7 +102,7 @@
    }
    if(testUser()){
      add(managementBody,"h3","Private sandbox testing");
-     add(managementBody,"p","Test cards only. No real charges or public promotions.","muted");
+     add(managementBody,"p","Test cards only. No real charges or public promotions.","muted");button(managementBody,"Verify production prices (no charge)",async()=>{const {data,error}=await db.functions.invoke("hl-checkout",{body:{action:"verify_production_prices"}});if(error)throw Error((await error.context?.json?.().catch(()=>null))?.error||"Production price verification failed");if(!data?.passed)throw Error("Production price verification failed");alert("Production price verification passed for Featured and Premium. No charge created.")});
      for(const [id,pkg,label] of [["a7700000-0000-4000-8000-000000000001","featured","Featured — $4.99 / 7 days"],["a7700000-0000-4000-8000-000000000002","premium","Premium — $9.99 / 30 days"]]){
        const r=rows.find(x=>x.id===id&&!x.hl_reviews?.status);
        if(!r)continue;
