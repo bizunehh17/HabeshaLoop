@@ -79,7 +79,7 @@ on public.hl_listings for each row execute function hl_private.hl_validate_event
 
 -- A stale moderation tab must never approve a new ticket destination.
 create function hl_private.hl_check_event_review() returns trigger
-language plpgsql security definer set search_path='' as $
+language plpgsql security definer set search_path='' as $revision$
 declare
   revision uuid;
 begin
@@ -90,7 +90,7 @@ begin
     end if;
   end if;
   return new;
-end $;
+end $revision$;
 revoke all on function hl_private.hl_check_event_review() from public,anon,authenticated;
 create trigger hl_check_event_review before insert or update on public.hl_reviews
   for each row execute function hl_private.hl_check_event_review();
