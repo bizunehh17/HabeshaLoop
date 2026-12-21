@@ -9,7 +9,8 @@ const jsQR=require("jsqr");
 const cluster=process.env.HL_TEST_CLUSTER;
 assert(cluster && cluster===process.env.PGHOST && fs.existsSync(cluster+"/pgdata/PG_VERSION"),"Local fixture only");
 const owner="10000000-0000-4000-8000-000000000001";
-const buyer="10000000-0000-4000-8000-000000000002";
+// Use a separate attendee from the four clients in the concurrent booking test.
+const buyer="10000000-0000-4000-8000-000000000006";
 const eventID="20000000-0000-4000-8000-000000000002";
 function db(statement,user="",request={}){
  const setup=user?"set test.actor=:'actor'; set role authenticated;\n":"";
@@ -20,7 +21,7 @@ function db(statement,user="",request={}){
  const value=res.stdout.trim();
  return value?JSON.parse(value):null;
 }
-db("select 1;");
+db("insert into auth.users(id) values ((:'data'::jsonb->>'id')::uuid);","",{id:buyer});
 db("grant usage on schema auth to authenticated;\n"+
    "alter table hl_listings alter id set default :'eid', alter owner_id set default auth.uid(), add column created_at timestamptz default now();\n"+
    "grant insert(title,city,state,description,price,category) on hl_listings to authenticated;\n"+
