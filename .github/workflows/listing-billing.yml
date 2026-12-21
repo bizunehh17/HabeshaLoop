@@ -2,7 +2,6 @@ name: Listing and billing regression tests
 on:
   push:
     branches: [main, billing/standard-30-days]
-    paths: ['index.html', 'cloud*.js', 'tests/**', 'supabase/functions/**', '.github/workflows/listing-billing.yml']
   workflow_dispatch:
 permissions:
   contents: read
