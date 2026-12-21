@@ -82,7 +82,11 @@ begin
   select (event_info-'capacity')||'{"mode":"external","url":"https://organizer.example.com/tickets"}'::jsonb into e from hl_listings where id=eid;
   perform hl_event_action('edit',eid,jsonb_build_object('event',e,'title','Film','desc','Matinee','price','$20','state','MD','city','Frederick'));
   assert not hl_private.hl_is_visible(eid);
-  insert into hl_reviews values(eid,'approved');
+  assert exists(select from hl_reviews where listing_id=eid and status='rejected');
+  begin update hl_reviews set status='approved' where listing_id=eid;
+    raise exception 'stale approval';exception when others then assert sqlerrm like 'The event has changed%';end;
+  update hl_reviews set status='approved',event_revision=(select event_revision from hl_listings where id=eid)
+    where listing_id=eid;
   assert hl_private.hl_is_visible(eid);
   begin perform hl_event_action('reserve',eid);raise exception 'external ticket issued';
     exception when others then assert sqlerrm like 'This event has no HabeshaLoop tickets%';end;

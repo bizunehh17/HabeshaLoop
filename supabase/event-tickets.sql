@@ -1,8 +1,12 @@
 -- Apply after checkout-concurrency.sql. Admission never touches the Stripe ledgers.
 alter table public.hl_listings
   add column event_info jsonb,
+  add column event_revision uuid,
   add column event_ends_at timestamptz,
   add column event_cancelled_at timestamptz;
+alter table public.hl_reviews add column event_revision uuid;
+-- Only existing moderators can insert or change a review through the existing RLS policies.
+grant insert(event_revision),update(event_revision) on public.hl_reviews to authenticated;
 grant insert(event_info) on public.hl_listings to authenticated;
 create index hl_event_end on public.hl_listings(event_ends_at) where category='Events';
 
@@ -61,6 +65,7 @@ begin
         and (e->>'url') ~ '^https://([a-z0-9]([a-z0-9-]*[a-z0-9])?[.])+[a-z]{2,63}/[^[:space:]]*$'
       when 'info' then (e->>'url') is null and (e->>'capacity') is null
       else false end) is not true then raise exception 'Invalid event or ticket details.'; end if;
+  new.event_revision:=gen_random_uuid();
   starts:=(e->>'starts')::timestamptz;
   new.event_ends_at:=(e->>'ends')::timestamptz;
   if new.event_ends_at<=starts or new.event_ends_at<=clock_timestamp() then
@@ -69,8 +74,26 @@ begin
   return new;
 end $$;
 revoke all on function hl_private.hl_validate_event() from public,anon,authenticated;
-create trigger hl_validate_event before insert or update of category,event_info,title,city,state,price
+create trigger hl_validate_event before insert or update of category,event_info,title,city,state,price,description
 on public.hl_listings for each row execute function hl_private.hl_validate_event();
+
+-- A stale moderation tab must never approve a new ticket destination.
+create function hl_private.hl_check_event_review() returns trigger
+language plpgsql security definer set search_path='' as $
+declare
+  revision uuid;
+begin
+  if new.status='approved' then
+    select event_revision into revision from public.hl_listings where id=new.listing_id for update;
+    if revision is distinct from new.event_revision then
+      raise exception 'The event has changed. Refresh and review the latest details.';
+    end if;
+  end if;
+  return new;
+end $;
+revoke all on function hl_private.hl_check_event_review() from public,anon,authenticated;
+create trigger hl_check_event_review before insert or update on public.hl_reviews
+  for each row execute function hl_private.hl_check_event_review();
 
 create or replace function hl_private.hl_is_visible(target uuid) returns boolean
 language sql stable security definer set search_path='' as $$
@@ -78,6 +101,7 @@ language sql stable security definer set search_path='' as $$
     select from public.hl_listings l join public.hl_reviews r on l.id=r.listing_id
     where l.id=target and r.status='approved' and not l.sandbox_only
     and (l.legacy_listing or (l.visible_from<=now() and l.visible_until>now()))
+    and (l.event_revision is null or r.event_revision=l.event_revision)
     and l.event_cancelled_at is null and (l.event_ends_at is null or l.event_ends_at>now())
   )
 $$;
@@ -123,7 +147,9 @@ begin
     update public.hl_listings set title=p_value->>'title',city=p_value->>'city',state=p_value->>'state',
       price=p_value->>'price',description=p_value->>'desc',event_info=p_value->'event'
     where id=ad.id;
-    delete from public.hl_reviews where listing_id=ad.id;
+    -- Keep the previous decision tied to its old revision. Existing billing
+    -- functions understand only approved or rejected, never an intermediate state.
+    update public.hl_reviews set status='rejected',verified=false where listing_id=ad.id and status='approved';
     return '{"saved":true}'::jsonb;
   end if;
   if ad.event_info->>'mode'<>'free' then raise exception 'This event has no HabeshaLoop tickets.'; end if;
@@ -180,7 +206,8 @@ begin
   if not found or l.sandbox_only=p_live then return '{"error":"owner"}'; end if;
   if l.event_cancelled_at is not null or l.event_ends_at<=clock_timestamp() then return '{"error":"inactive"}'; end if;
   if p_live and not exists(select from public.hl_billing_control where enabled) then return '{"error":"disabled"}'; end if;
-  if not exists(select from public.hl_reviews where listing_id=l.id and status='approved')
+  if not exists(select from public.hl_reviews where listing_id=l.id and status='approved'
+    and (l.event_revision is null or event_revision=l.event_revision))
     then return '{"error":"approval"}'; end if;
   active:=l.legacy_listing or coalesce(l.visible_until>clock_timestamp(),false);
   if p_package='standard' then
