@@ -1,7 +1,7 @@
 name: Listing and billing regression tests
 on:
   push:
-    branches: [main, billing/standard-30-days, growth/share-local-guides]
+    branches: [main, billing/standard-30-days, growth/share-local-guides, feature/events-ticketing]
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,5 +18,6 @@ jobs:
           node-version: 24
       - run: node --check cloud-config.js && node --check cloud.js
       - run: node --test tests/billing.test.cjs
+      - run: bash tests/events-db.sh
       - run: npm install --ignore-scripts --no-save --no-audit --no-fund playwright@1.56.1
       - run: CHROMIUM_PATH="$(command -v google-chrome)" node tests/marketplace.cjs
