@@ -17,3 +17,6 @@ wait
 test "$(sql -Atc 'select count(*) from hl_private.hl_event_tickets')" = 1
 test "$(grep -l 'Sold out' "$cluster"/[2345] | wc -l)" = 3
 echo 'PASS event authorization, external links, moderation, wallet, cancellation, check-in and concurrent reservations'
+if [[ -n "${CHROMIUM_PATH:-}" ]]; then
+  HL_TEST_CLUSTER="$cluster" node tests/events-end-to-end.cjs
+fi

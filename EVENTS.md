@@ -20,4 +20,4 @@ Apply the base listing and billing schema, then the checkout concurrency migrati
 
 Moderators should check flyer details, event location, schedule and the actual seller domain before approving an ad. A valid HTTPS link does not establish the identity or reliability of an organizer.
 
-The CI database script starts an isolated PostgreSQL cluster using a private Unix socket. Browser tests intercept all requests. No live database, payment service or email account is used in these tests.
+The CI database script starts an isolated PostgreSQL cluster using a private Unix socket. The private browser test runs the event form, ticket functions, QR encoding and decoding, cancellations and check-in against that cluster. It replaces sign-in and PostgREST with a local adapter and simulates a verified ad term without charging a card. A separate read-only check runs on the public website after a deployment to main. It checks navigation, the live event query, the sign-in gate and the form without submitting anything.
