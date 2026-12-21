@@ -8,7 +8,7 @@ Ethiopian and Eritrean community marketplace — **Your community, closer.**
 - Dedicated HabeshaLoop Supabase cloud project, separate from HibreOne. Cloud ads use moderated approval; private messages are participant-only; profiles and cloud bookmarks are owner-only.
 - Email/password sign-up, sign-in, password recovery, profile management, optional listing photo upload, public ad submission, moderation, business verification requests, reports, private inbox.
 - Google OAuth sign-in integration prepared but disabled until credentials and redirects are configured.
-- Stripe sandbox Checkout and signed webhook functions deployed; no payment credentials are committed and checkout remains disabled until sandbox secrets, a test price, webhooks and testing are completed.
+- Stripe Checkout for a $5 Standard listing, $4.99 Featured and $9.99 Premium promotions. Access depends on the database release switch and the server's live price checks. See [billing operations](BILLING.md).
 
 ## Run
 ```sh
@@ -18,36 +18,26 @@ python -m http.server 8000
 ```
 Open http://localhost:8000. An HTTPS public host is required for the real authentication deployment. The public Supabase publishable key in cloud-config.js is intentionally browser-safe; authorization is enforced by database RLS. Never place service-role keys or OAuth/Stripe secrets in Git.
 
-## Owner activation checklist
-1. GitHub: [Settings → Pages](https://github.com/bizunehh17/HabeshaLoop/settings/pages), select Deploy from a branch, main, / (root). Verify the assigned Pages URL.
-2. [HabeshaLoop Supabase dashboard](https://supabase.com/dashboard/project/qagxvvxcbezyekmsvnep): Authentication → URL Configuration. Set Site URL and allowed redirects to the verified Pages URL and approved local dev address. Configure authenticated email confirmation, password policies, email delivery and rate limits; test account creation, verification and recovery.
-3. Sign up with the intended moderator's account and verify the email. In the SQL Editor the project owner must add the user's exact auth UUID to hl_admins. Do not grant admin status through editable user metadata.
-4. If Google login is desired, use a Google Cloud OAuth web application specifically for HabeshaLoop. Add Supabase's displayed callback URL to Google authorized redirect URIs. Store its client ID/secret in Supabase's Google provider settings, not in source. Once sign-in and redirect are verified, set googleEnabled:true in cloud-config.js.
-5. Publish an ad as a test user and approve it with the moderator. Test listing visibility, image upload, saves, reports, verification and messaging from a separate user account. Do not publish personal information.
-6. Payments: use a Stripe sandbox, not live mode. Create a one-time seven-day promotion Price of USD $4.99 in a separate HabeshaLoop sandbox; do not use the existing HibreOne sandbox or live account. In Supabase Edge Function secrets set HL_SITE_URL, HL_STRIPE_TEST_KEY (sandbox restricted key, Checkout Sessions create/read and price/line-item read), HL_STRIPE_TEST_PRICE, and HL_STRIPE_WEBHOOK_SECRET. Configure the sandbox event destination to https://qagxvvxcbezyekmsvnep.supabase.co/functions/v1/hl-webhook for checkout.session.completed and checkout.session.async_payment_succeeded; test successful, failed and delayed payments plus duplicate delivery. Only after test completion set paymentsEnabled:true in cloud-config.js. Checkout explicitly rejects live keys/events, and grants a seven-day promotion after a verified paid event. Refund/dispute revocation, tax determination and production sandbox isolation are launch requirements. Never advertise or collect real money until those are addressed.
+## Deployment
 
-## Security and remaining validation
-- Ten public tables have RLS enabled; schema was applied to the new project. The rollback-only database authorization tests in supabase/rls-checks.sql passed against the isolated project (no test data retained). The security advisor had no alerts at the time of the check. This is not an independent security audit.
-- Frontend HTML/JavaScript syntax and element references were checked. Browser end-to-end sign-in, storage and payment tests have not been completed; production deployment is not verified.
-- Before opening public registration, establish community rules, privacy policy, prohibited ads, spam/rate controls, report response procedures, age restrictions, data deletion and retention policies; test mobile accessibility. Listing photos use a private bucket and short-lived signed URLs; guests can only access photos for approved ads. Owners and moderators can inspect pending photos. Do not upload private information.
-- The Stripe functions are fail-closed without settings. Current entitlement tables are intended only for sandbox development. Do not reuse them as-is for live monetization.
+Render automatically builds the static site from main. Supabase hosts authentication, database authorization, storage, HL Assist and the Stripe functions. Keep the functions and SQL out of the static publish folder. The existing database is managed through Supabase migrations. The original schema is historical.
 
 ## Files
 - index.html: public directory and classifieds interface
-- cloud-config.js: public client configuration and disabled-provider flags
+- cloud-config.js: public client configuration
 - cloud.js: authenticated marketplace functionality
 - supabase/schema.sql: initial cloud schema and policies (new projects only; already applied to HabeshaLoop)
 - supabase/rls-checks.sql: rollback-only authorization smoke tests
 - supabase/prelaunch-hardening.sql: applied photo access policies and indexes; use only for provisioning/recovery
 - supabase/prelaunch-rls-checks.sql: approved and unapproved image access, and two-way message isolation regression tests
 - supabase/functions/hl-delete-account/index.ts: authenticated, explicitly confirmed account deletion
-- supabase/functions/hl-checkout/index.ts: test-only Checkout creation
-- supabase/functions/hl-webhook/index.ts: signed, test-only webhook fulfillment
+- supabase/functions/hl-checkout/index.ts: authenticated checkout creation and resumption
+- supabase/functions/hl-webhook/index.ts: signed webhook verification and fulfillment
 
 Independent original project and brand; business records cite public business-owned sources. Fictional examples are excluded from marketplace results.
 
 
-## Pre-release test update — December 17, 2026
+## Historical pre-release notes from December 17, 2026
 - PASS: new account/privacy UI and removal of fictional listings implemented in source; JavaScript syntax and expected feature references checked. This is not a fresh browser test.
 - PASS: six previously unindexed foreign-key constraints now have indexes; no database security advisor findings. Two overlapping-policy performance warnings remain, and unused-index informational notices are expected in a low-traffic test environment.
 - PASS: rollback-only SQL regression tests confirm pending images are hidden from guests and buyers, owners can view their pending photos, approved images are visible to guests, and buyers and sellers can exchange messages while unrelated users cannot read them. No persistent QA accounts or records were created by these tests.
