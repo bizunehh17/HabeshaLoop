@@ -55,6 +55,21 @@
      image:await imageUrl(r.image_path),until:r.visible_until};
  }
  let expiryTimer;
+ // A shared ad may live outside the first results page. Enforce the same
+ // approval, live date, and sandbox checks even for a signed-in owner.
+ const sharedTarget=async (items,promos,seq)=>{
+   const id=discovery.pending;
+   if(!id)return;
+   let item=items.find(x=>x.id===id);
+   if(!item){
+     const r=unwrap(await db.from("hl_listings").select("*,hl_reviews(status,verified)").eq("id",id).maybeSingle());
+     if(r?.id===id&&visibleAd(r))item=await cloudRow(r,promos);
+   }
+   if(seq===generation&&discovery.pending===id)discovery.finishListing(item);
+ };
+ window.addEventListener("hl-discovery-ready",()=>{
+   if(discovery.pending&&window.HLCloudRows.length)sharedTarget(window.HLCloudRows,[],generation).catch(()=>{});
+ },{once:true});
  async function sync(){
    const seq=++generation;
    const rows=unwrap(await db.from("hl_listings").select("*,hl_reviews(status,verified)").order("created_at",{ascending:false}).limit(250));
@@ -64,11 +79,13 @@
    const listings=await Promise.all(rows.filter(visibleAd).map(r=>cloudRow(r,promos)));
    if(seq!==generation)return;
    window.HLCloudRows=listings;window.HLCloudSaved=new Set(savedRows.map(x=>x.listing_id));cities();render();
+   if(discovery.pending)sharedTarget(listings,promos,seq).catch(()=>{});
    clearTimeout(expiryTimer);
    const next=Math.min(...listings.map(x=>Date.parse(x.until)).concat(promos.map(p=>Date.parse(p.expires_at))).filter(Number.isFinite));
    if(Number.isFinite(next))expiryTimer=setTimeout(()=>{
      window.HLCloudRows=window.HLCloudRows.filter(x=>!x.until||Date.parse(x.until)>Date.now());
      for(const x of window.HLCloudRows)for(const p of promos)if(p.listing_id===x.id&&Date.parse(p.expires_at)<=Date.now())x[p.package]=false;
+     discovery.expire(listings.filter(x=>x.until&&Date.parse(x.until)<=Date.now()).map(x=>x.id));
      if(listings.some(x=>x.id===activeId&&x.until&&Date.parse(x.until)<=Date.now()))q("detailDialog").close();
      cities();render();sync().catch(()=>{});
    },Math.min(2147483000,Math.max(20,next-Date.now()+25)));
@@ -210,6 +227,9 @@
        const box=add(managementBody,"section","","payment-box");
        add(box,"h4",r.title);add(box,"p",r.city+", "+r.state+" · "+r.category,"muted");
        renderBilling(box,r,history,availability.enabled===true);
+       if(visibleAd(r))button(box,"Share listing",()=>{
+         if(visibleAd(r))discovery.shareListing({id:r.id,title:r.title,city:r.city+", "+r.state,kind:"public",approved:true,until:r.visible_until});
+       });
        button(box,"View or edit listing",async()=>{
          const x=await cloudRow(r,[]);
          if(seq!==managementSeq||user?.id!==who)return;
@@ -327,7 +347,7 @@
  async publish(data,file){signed();let path=null;if(file){if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5242880)throw Error("Choose a JPEG, PNG or WebP up to 5 MB.");path=user.id+"/"+crypto.randomUUID()+"."+({ "image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[file.type]);unwrap(await db.storage.from("habeshaloop-images").upload(path,file,{upsert:false,contentType:file.type}));}const result=await db.from("hl_listings").insert({title:data.title,category:data.category,service_type:data.serviceType||null,state:data.state,city:data.city.replace(/,\s*[A-Z]{2}\s*$/,""),price:data.price,description:data.desc,image_path:path});if(result.error){if(path)await db.storage.from("habeshaloop-images").remove([path]);throw Error(result.error.message)}await sync().catch(()=>{});status("Listing submitted for moderation.");},
  async save(id){signed();if(window.HLCloudSaved.has(id))unwrap(await db.from("hl_saved").delete().eq("user_id",user.id).eq("listing_id",id));else unwrap(await db.from("hl_saved").insert({listing_id:id}));await sync()},
  async remove(x){signed();if(x.owner!==user.id)throw Error("You do not own this listing.");if(!confirm("Remove this listing? Any active placement will end. Contact support for refund questions."))return;const row=unwrap(await db.from("hl_listings").select("image_path").eq("id",x.id).single());unwrap(await db.from("hl_listings").delete().eq("id",x.id));if(row.image_path)await db.storage.from("habeshaloop-images").remove([row.image_path]);q("detailDialog").close();await sync()},
- async showActions(x){const el=q("cloudActions");clear(el);if(x.kind!=="public")return;if(!user){button(el,"Sign in to contact",async()=>{q("detailDialog").close();q("accountDialog").showModal()});return}if(x.owner===user.id){button(el,"Remove listing",()=>window.HLCloud.remove(x));button(el,"Request business verification",async()=>{const url=prompt("Enter your public business website (HTTPS). Do not share private documents.");if(!url)return;const u=new URL(url);if(u.protocol!=="https:")throw Error("Enter an HTTPS website.");unwrap(await db.from("hl_verification_requests").insert({listing_id:x.id,evidence_url:u.href}));alert("Verification request submitted.")});
+ async showActions(x){const el=q("cloudActions");clear(el);if(x.kind!=="public")return;if(!user){button(el,"Sign in to contact",()=>window.HLCloud.startChat(x));return}if(x.owner===user.id){button(el,"Remove listing",()=>window.HLCloud.remove(x));button(el,"Request business verification",async()=>{const url=prompt("Enter your public business website (HTTPS). Do not share private documents.");if(!url)return;const u=new URL(url);if(u.protocol!=="https:")throw Error("Enter an HTTPS website.");unwrap(await db.from("hl_verification_requests").insert({listing_id:x.id,evidence_url:u.href}));alert("Verification request submitted.")});
      button(el,"Manage listing and payments",async()=>{
        q("detailDialog").close();openAuth();await manage("listings");
      });
