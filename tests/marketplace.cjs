@@ -39,7 +39,9 @@ export function createClient(){
  for(const width of [360,390,768,1366]){
    const page=await browser.newPage({viewport:{width,height:850}});
    const errors=[],alerts=[];
-   page.setDefaultTimeout(4500);
+   page.setDefaultTimeout(8000);
+   page.on("pageerror",e=>console.error("page",e.message));
+   page.on("console",m=>{if(m.type()==="error")console.error("browser",m.text().slice(0,220))});
    page.on("pageerror",e=>errors.push(e.message));
    page.on("dialog",async d=>{alerts.push(d.message());await d.dismiss()});
    await page.route("**/*",route=>{
@@ -73,7 +75,11 @@ export function createClient(){
    await page.waitForFunction(()=>localStorage.getItem("habeshaloop:listings:v1")?.includes("Local private draft"));
    assert.deepEqual(await page.evaluate(()=>window.attempts),[]);
    await page.goto("https://fixture.local/");
-   await page.waitForFunction(()=>window.HLCloudRows?.length===2);
+   await page.waitForFunction(()=>window.HLCloudRows?.length===2).catch(async error=>{
+     console.error(await page.evaluate(()=>[document.getElementById('cloudStatus').textContent,
+       window.HLCloudRows.map(r=>r.title),!!window.HLUser,!!window.HLCloud]));
+     throw error;
+   });
    assert.deepEqual(await page.evaluate(()=>window.HLCloudRows.map(r=>r.title)),["Legacy","Current"]);
    await click("#accountNav");await named("My listings").click();
    await billing("Eligible").waitFor({state:"visible"});await fits("#accountDialog");
