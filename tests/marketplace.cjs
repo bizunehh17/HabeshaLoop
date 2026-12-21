@@ -15,7 +15,7 @@ export function createClient(){
  const db={auth:{onAuthStateChange(){},getSession:async()=>({data:{session:window.guest?null:{user:who}}})},
   from(table){
    let result=table==="hl_listings"?rows:[];
-   const api={select(){return api},order(){return api},eq(){return api},limit(){return api},
+   const api={select(){return api},order(){return api},gt(){return api},eq(){return api},limit(){return api},
     maybeSingle(){return Promise.resolve({data:null})},then(yes){yes({data:result})},
     insert(data){window.sent=data;return Promise.resolve({data:null})}};
    return api;
@@ -60,7 +60,7 @@ export function createClient(){
    const billing=title=>el("#hlBilling .payment-box").filter({has:page.getByRole("heading",{name:title,exact:true})});
    const fits=async s=>assert(await el(s).evaluate(x=>x.scrollWidth<=x.clientWidth+2),width+" overflow "+s);
    await page.goto("https://fixture.local/?guest");
-   await page.waitForFunction(()=>!!window.HLCloud);
+   await page.waitForFunction(()=>window.HLCloud&&!document.getElementById("postMode").hidden);
    await fits("body");
    for(const sel of ["#signupNav","#accountNav"])assert(await el(sel).isVisible());
    await named("View pricing").click();
