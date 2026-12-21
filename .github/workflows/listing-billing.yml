@@ -19,5 +19,5 @@ jobs:
       - run: node --check cloud-config.js && node --check cloud.js
       - run: node --test tests/billing.test.cjs
       - run: bash tests/events-db.sh
-      - run: npm install --ignore-scripts --no-save --no-audit --no-fund playwright@1.56.1
+      - run: npm install --ignore-scripts --no-save --no-audit --no-fund playwright@1.56.1 qrcode-generator@1.4.4
       - run: CHROMIUM_PATH="$(command -v google-chrome)" node tests/marketplace.cjs

@@ -17,6 +17,20 @@ export function createClient(){
    rows.find(x=>x.title==="Private").id="aaaaaaaa-bbbb-4ccc-8ddd-ffffffffffff";
    rows.find(x=>x.title==="Ended").id="aaaaaaaa-bbbb-4ccc-8ddd-dddddddddddd";
  }
+ if(location.search.includes("events=1")){
+   const event_info={starts:date(1),ends:date(2),zone:"America/New_York",venue:"Hall",host:"Club",type:"Music",mode:"free",capacity:2};
+   const base={legacy_listing:true,category:"Events",price:"Free",event_info};
+   rows.push(ad("Free concert",base),ad("External concert",{...base,price:"$25",event_info:{...event_info,mode:"external",url:"https://organizer.example.com/tickets"}}),
+     ad("Private event",{...base,sandbox_only:true}),ad("Ended event",{...base,event_info:{...event_info,ends:date(-1)}}),ad("Waiting event",{...base,hl_reviews:null}));
+   window.eventStub=({p_action:a,p_listing:id,p_value:value})=>{
+     if(a==="availability")return {remaining:1,mine:!!window.booked};
+     if(a==="reserve"){window.booked=true;return {reserved:true}}
+     if(a==="wallet")return window.booked?[{listing:"Free concert",title:"Free concert",info:event_info,city:"Frederick, MD",state:"Ready",code:"1234567890ABCDEF1234"}]:[];
+     if(a==="check_in"&&value.code==="1234567890ABCDEF1234")return {capacity:2,booked:1,used:1};
+     if(a==="summary")return {capacity:2,booked:1,used:0};
+     throw Error("Unexpected test request "+a);
+   };
+ }
  const db={auth:{onAuthStateChange(){},getSession:async()=>({data:{session:window.guest?null:{user:who}}})},
   from(table){
    let result=table==="hl_listings"?rows:table==="hl_conversations"?[
@@ -31,7 +45,7 @@ export function createClient(){
     insert(data){window.sent=data;return Promise.resolve({data:null})}};
    return api;
   },
-  rpc:async name=>({data:name==="hl_my_listing_history"?[
+  rpc:async (name,values)=>({data:name==="hl_event_action"?window.eventStub(values):name==="hl_my_listing_history"?[
    {listing_id:"Current",status:"paid",package:"standard",amount_cents:500,created_at:date(-1),expires_at:date(29),livemode:true},
    {listing_id:"Held",status:"partial_refund_review",package:"standard",amount_cents:500,created_at:date(-2),livemode:true},
    {listing_id:"Removed",status:"disputed",package:"standard",amount_cents:500,created_at:date(-4),livemode:false},
@@ -62,6 +76,7 @@ export function createClient(){
      const reply=(body,contentType="text/javascript")=>route.fulfill({status:200,contentType,body,headers:{"Access-Control-Allow-Origin":"*"}});
      if(u.host==="fixture.local"&&u.pathname==="/")return reply(html,"text/html");
      if(u.host==="fixture.local"&&["/cloud.js","/cloud-config.js"].includes(u.pathname))return reply(fs.readFileSync("."+u.pathname,"utf8"));
+     if(u.pathname.includes("/qrcode-generator@1.4.4/"))return reply(fs.readFileSync(require.resolve("qrcode-generator"),"utf8")+"\nexport default qrcode;");
      if(u.host==="cdn.jsdelivr.net")return reply(mock);
      if(u.pathname==="/auth/v1/settings")return reply("{}","application/json");
      return route.abort();
@@ -198,6 +213,61 @@ export function createClient(){
    assert.deepEqual(await page.evaluate(()=>window.attempts),[]);
    assert.deepEqual(errors,[]);
    console.log("PASS",width,"px · guest and owner UI, free drafts, review, billing, renewal, privacy, redirects and HL Assist");
+   await page.goto("https://fixture.local/?events=1&guest");
+   await el("#eventCount").getByText("2 events").waitFor({state:"visible"});
+   await fits("body");await fits("#eventFilters");await fits("#eventGrid");
+   assert.equal(await el(".event-card").count(),2);
+   assert.doesNotMatch(await el("#eventGrid").innerText(),/Private|Ended|Waiting/);
+   await el("#eventPlace").fill("Maryland");await el("#eventModeFilter").selectOption("external");
+   assert.equal(await el(".event-card").count(),1);
+   await named("Ticket details",el("#eventGrid")).click();
+   assert.equal(await el("#eventDetails a.ev-cta").getAttribute("href"),"https://organizer.example.com/tickets");
+   assert.match(await el("#eventDetails").innerText(),/refunds/);
+   await fits("#detailDialog");await page.keyboard.press("Escape");
+   await click("#clearEvents");await el("#eventSearch").fill("No such event");
+   assert.match(await el("#eventGrid").innerText(),/No events match/);
+   await click("#clearEvents");await named("Free tickets",el("#eventGrid")).click();
+   await named("Sign in for a free ticket").click();
+   assert(await el("#accountDialog").isVisible());
+   await page.goto("https://fixture.local/?events=1");
+   await named("Free tickets",el("#eventGrid")).click();
+   await named("Reserve a free ticket").click();
+   await el("#ticketBody code").waitFor({state:"visible"});
+   assert.equal(await el("#ticketBody code").innerText(),"1234 5678 90AB CDEF 1234");
+   await el("#ticketBody canvas").waitFor({state:"visible"});
+   await fits("#ticketPanel");
+   assert(!JSON.stringify(await page.evaluate(()=>localStorage)).includes("1234567890ABCDEF1234"));
+   await page.keyboard.press("Escape");await page.keyboard.press("Escape");
+   await click("#myTickets");await el("#ticketBody code").waitFor({state:"visible"});
+   await page.keyboard.press("Escape");
+   await click("#accountNav");await named("My listings").click();
+   await named("Ticket counts & check-in",billing("Free concert")).click();
+   await el("#checkCode").fill("1234 5678 90ab cdef 1234");await named("Check in").click();
+   assert.match(await el("#ticketFeedback").innerText(),/Admit one/);
+   await page.keyboard.press("Escape");await page.keyboard.press("Escape");
+   await click("#postEvent");await fits("#postDialog");await fits("#eventFields");
+   await el("#title").fill("Offline event");await el("#eventHost").fill("Club");await el("#eventType").selectOption("Music");
+   await el("#eventVenue").fill("Music Hall");
+   await el("#eventStartTime").fill("2030-03-10T02:30");await el("#eventEndTime").fill("2030-03-10T11:30");
+   await el("#eventCapacity").fill("10");await el("#postState").selectOption("MD");await el("#location").fill("Frederick");
+   await el("#description").fill("An offline event draft.");await click("#publishButton");
+   assert.match(alerts.at(-1),/clock change/);
+   await el("#eventStartTime").fill("2030-03-10T10:30");await click("#publishButton");
+   await page.waitForFunction(()=>localStorage.getItem("habeshaloop:listings:v1")?.includes("Offline event"));
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("habeshaloop:listings:v1"))[0].event.starts),"2030-03-10T14:30:00.000Z");
+   await click("#accountNav");await named("Drafts & pending").click();
+   await named("Edit draft",billing("Offline event")).click();
+   assert.equal(await el("#eventStartTime").inputValue(),"2030-03-10T10:30");
+   assert.equal(await el("#eventCapacity").inputValue(),"10");
+   await el("#eventMode").selectOption("external");await el("#publishMode").selectOption("public");
+   await el("#eventURL").fill("http://organizer.example.com/tickets");await el("#eventCost").fill("$10");await click("#publishButton");
+   assert.match(alerts.at(-1),/HTTPS/);assert.equal(await page.evaluate(()=>window.sent),undefined);
+   await el("#eventURL").fill("https://organizer.example.com/tickets");await click("#publishButton");
+   await page.waitForFunction(()=>window.sent?.event_info?.mode==="external");
+   assert.equal(await page.evaluate(()=>window.sent.event_info.capacity),undefined);
+   assert.equal(await page.evaluate(()=>window.attempts.length),0);
+   assert.deepEqual(errors,[]);
+   console.log("PASS",width,"px · event filters, paid link, sign-in, QR ticket, check-in, DST, draft, validation and review");
    await page.close();
  }
  } finally {await browser.close()}

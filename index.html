@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#1D4ED8"><title>HabeshaLoop | Ethiopian & Eritrean Community Marketplace</title>
-<meta name="description" content="Find Ethiopian and Eritrean restaurants, caterers, event organizers, jobs, rentals, and services across the United States. Your community, closer.">
+<meta name="description" content="Find Ethiopian and Eritrean restaurants, caterers, events, tickets, jobs, rentals, and services across the United States. Your community, closer.">
 <meta property="og:title" content="HabeshaLoop | Your community, closer.">
 <meta property="og:description" content="Ethiopian & Eritrean restaurants, catering, events, jobs, rentals, and services across the U.S.">
 <meta property="og:type" content="website">
@@ -23,7 +23,76 @@
 /* HL royal blue design system */
 :root{--green:#1D4ED8;--deep:#1E3A8A;--cream:#F8FAFC;--white:#fff;--ink:#0F172A;--muted:#475569;--line:#E2E8F0;--gold:#D97706;--shadow:0 12px 32px #0f172a12}
 .brand{font-size:22px;gap:9px}.brand .wordmark{letter-spacing:-.8px}.wordmark small{font-size:13px;color:#64748b;font-weight:600}.hlmark{width:42px;height:42px;flex:none}.nav{gap:12px}.links{margin-left:auto;gap:6px}.location-pill{border-radius:30px;white-space:nowrap}.nav-select{max-width:125px;border:1px solid var(--line);background:white;border-radius:9px;padding:9px;color:var(--ink)}.hero{background:linear-gradient(120deg,#1E3A8A,#1D4ED8);padding:64px 0 85px;position:relative}.hero-inner{grid-template-columns:1fr .42fr}.hero h1{font-size:clamp(38px,5.5vw,68px);max-width:760px}.hero p{color:#DBEAFE}.hero-pattern{color:#ffffff40;max-width:270px}.hero-pattern svg{width:100%}.eyebrow{color:#FCD34D}.search{display:grid;grid-template-columns:1.25fr 1.2fr 1fr auto;align-items:end;gap:12px;padding:18px;border-radius:18px}.search-group{min-width:0;display:grid;gap:6px}.search-group label{margin:0;color:#334155;font-size:12px}.search-group input,.search-group select{grid-column:auto!important;min-height:42px}.search-submit{min-height:48px;grid-column:auto!important}.quick-chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}.quick-chips .btn{border-radius:24px;background:white;padding:8px 14px;font-size:13px}.category{min-height:85px;background:white!important;border-color:var(--line)!important}.category[aria-pressed=true]{background:#EFF6FF!important;box-shadow:inset 0 0 0 2px #1D4ED8}.quick{display:none}.art{height:auto;aspect-ratio:16/9}.listing{display:flex;flex-direction:column}.details{flex:1;display:flex;flex-direction:column}.card-actions{margin-top:auto}.listing-kind{align-self:flex-start;background:#EFF6FF;color:#1E40AF!important;border-radius:6px;padding:5px 8px;font-size:12px!important}.listing[data-tier=premium] .listing-kind,.listing[data-tier=featured] .listing-kind{background:#FFF7ED;color:#92400E!important}.listing[data-tier=premium] .listing-kind:before,.listing[data-tier=featured] .listing-kind:before{content:"◆ ";color:#D97706}.language-pills{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}.language-pill{background:#F1F5F9;border-radius:20px;padding:3px 8px;font-size:12px}.tag{color:#1D4ED8}.filters{padding:8px;background:#fff;border:1px solid var(--line);border-radius:12px}.business-cta{background:#EFF6FF;border:1px solid #BFDBFE}.business-cta .eyebrow{color:#92400E}.ghost:hover{background:#EFF6FF}dialog{border-radius:20px;max-height:90dvh}.mobile-nav{display:none}#signupNav{background:white;color:#1D4ED8;border:1px solid var(--line)}@media(max-width:1000px){.search{grid-template-columns:1fr 1fr}.hero-inner{grid-template-columns:1fr .3fr}}@media(max-width:700px){.hero-inner{grid-template-columns:1fr}.hero-pattern{display:none}.nav{flex-direction:row;flex-wrap:wrap;align-items:center}.links{margin-left:0;justify-content:flex-start;width:100%}.location-pill{margin-left:auto}.grid{grid-template-columns:1fr}.search{grid-template-columns:1fr}.search-submit{width:100%}.hero{padding:36px 0 66px}.hero h1{font-size:40px}.mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:20;background:white;border-top:1px solid var(--line);padding:8px 6px calc(8px + env(safe-area-inset-bottom));justify-content:space-around}.mobile-nav button{display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:white;color:#334155;font-size:22px;min-width:52px}.mobile-nav span{font-size:11px}.mobile-nav .mobile-post{color:#1D4ED8;font-weight:800}body{padding-bottom:75px}.filters{width:100%}.art{height:auto;aspect-ratio:16/9}dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:20px 20px 0 0;max-height:92dvh}}#signupNav:not([hidden]){display:inline-flex!important;background:#1D4ED8;color:white;align-items:center;justify-content:center}#signupNav[hidden]{display:none!important}#accountNav{border:1px solid #64748B;background:white;color:#1E40AF}.nav .links #accountNav{white-space:nowrap}.search-group input,.search-group select{background:#F8FAFC}.art{background:linear-gradient(135deg,#DBEAFE,#BFDBFE)}.hero:after{content:"";position:absolute;bottom:0;left:0;right:0;height:5px;background:repeating-linear-gradient(135deg,#D97706 0 5px,transparent 5px 12px);opacity:.65}.save{color:#1D4ED8}.notice{background:#FFF7ED;color:#92400E}.auth-tabs{background:#EFF6FF}.auth-tab{color:#1D4ED8}/* Accessible editorial brand refinement */
-:root{--cream:#EFF4FA;--ink:#0F172A;--muted:#475569;--line:#CBD5E1}body{background:#EFF4FA;color:#0F172A}.top{background:#fff;border-top:12px solid #DBEAFE;border-bottom:1px solid #CBD5E1}.brand .wordmark{font-family:Georgia,"Times New Roman",serif;font-size:26px;font-weight:700;letter-spacing:-.8px;color:#0F172A}.brand .hlmark{width:38px;height:38px}.nav{min-height:76px}.hero{background:#DBEAFE;color:#0F172A}.hero h1,.hero p,.hero #heroStats{color:#0F172A!important}.hero .eyebrow{color:#1E40AF}.hero-pattern{color:#1D4ED855}.hero:after{opacity:.8}.btn:not(.ghost){background:#1D4ED8;color:white}.btn.ghost{color:#1E40AF}.listing-kind{color:#1E40AF!important}.listing[data-tier=premium] .listing-kind,.listing[data-tier=featured] .listing-kind{color:#78350F!important}.category[aria-pressed=true],.quick-chips .btn[aria-pressed=true]{outline:2px solid #1D4ED8;outline-offset:2px}.category[aria-pressed=true]:after{content:"✓";font-weight:800;color:#1E40AF}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #0F172A;outline-offset:3px;box-shadow:0 0 0 2px white}.search input,.search select,.nav-select{border:1px solid #64748B}.mobile-nav{border-top:1px solid #64748B}.mobile-nav button{min-height:44px}.mobile-nav .mobile-post{color:#1E40AF}.notice{color:#78350F;background:#FFF7ED}@media(max-width:700px){.brand .wordmark{font-size:23px}.brand .hlmark{width:34px;height:34px}.top{border-top-width:8px}}@media(forced-colors:active){button,a,input,select{forced-color-adjust:auto}.category[aria-pressed=true]{outline:3px solid Highlight}}#listings{scroll-margin-top:140px}.empty{grid-column:1/-1;padding:30px;background:white;border:1px solid #CBD5E1;border-radius:16px}.empty h3{margin:16px 0 6px}.empty .btn{margin-right:10px}.links #accountNav,.links #signupNav{min-height:42px;white-space:nowrap}@media(max-width:700px){.links #accountNav,.links #signupNav{flex:1 1 85px}#listings{scroll-margin-top:20px}}</style><link rel="canonical" href="https://habeshaloop.com/"><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"HabeshaLoop","url":"https://habeshaloop.com/","description":"Ethiopian and Eritrean community directory: restaurants, businesses, churches, IT training and services across the United States.","potentialAction":{"@type":"SearchAction","target":"https://habeshaloop.com/?q={search_term_string}","query-input":"required name=search_term_string"}}</script><style id="hl-assistant-css">
+:root{--cream:#EFF4FA;--ink:#0F172A;--muted:#475569;--line:#CBD5E1}body{background:#EFF4FA;color:#0F172A}.top{background:#fff;border-top:12px solid #DBEAFE;border-bottom:1px solid #CBD5E1}.brand .wordmark{font-family:Georgia,"Times New Roman",serif;font-size:26px;font-weight:700;letter-spacing:-.8px;color:#0F172A}.brand .hlmark{width:38px;height:38px}.nav{min-height:76px}.hero{background:#DBEAFE;color:#0F172A}.hero h1,.hero p,.hero #heroStats{color:#0F172A!important}.hero .eyebrow{color:#1E40AF}.hero-pattern{color:#1D4ED855}.hero:after{opacity:.8}.btn:not(.ghost){background:#1D4ED8;color:white}.btn.ghost{color:#1E40AF}.listing-kind{color:#1E40AF!important}.listing[data-tier=premium] .listing-kind,.listing[data-tier=featured] .listing-kind{color:#78350F!important}.category[aria-pressed=true],.quick-chips .btn[aria-pressed=true]{outline:2px solid #1D4ED8;outline-offset:2px}.category[aria-pressed=true]:after{content:"✓";font-weight:800;color:#1E40AF}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #0F172A;outline-offset:3px;box-shadow:0 0 0 2px white}.search input,.search select,.nav-select{border:1px solid #64748B}.mobile-nav{border-top:1px solid #64748B}.mobile-nav button{min-height:44px}.mobile-nav .mobile-post{color:#1E40AF}.notice{color:#78350F;background:#FFF7ED}@media(max-width:700px){.brand .wordmark{font-size:23px}.brand .hlmark{width:34px;height:34px}.top{border-top-width:8px}}@media(forced-colors:active){button,a,input,select{forced-color-adjust:auto}.category[aria-pressed=true]{outline:3px solid Highlight}}#listings{scroll-margin-top:140px}.empty{grid-column:1/-1;padding:30px;background:white;border:1px solid #CBD5E1;border-radius:16px}.empty h3{margin:16px 0 6px}.empty .btn{margin-right:10px}.links #accountNav,.links #signupNav{min-height:42px;white-space:nowrap}@media(max-width:700px){.links #accountNav,.links #signupNav{flex:1 1 85px}#listings{scroll-margin-top:20px}}#home[hidden],#eventsPage[hidden],#eventFields[hidden],#eventDetails[hidden],#price[hidden],label[for=price][hidden],#freeEventFields[hidden],#paidEventFields[hidden]{display:none!important}
+a#eventsNav,.ev-trail a {display:inline-flex;align-items:center;gap:8px;font-size:16px;font-weight:740;min-height:44px;color:#143f89;text-underline-offset:4px}
+a#eventsNav{background:#fff;text-decoration:none;border-radius:12px;border:1px solid #9cadc5;padding:10px 15px;margin-top:8px}
+a#eventsNav:hover {text-decoration:underline}
+.ev-trail,.ev-head,.ev-host{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ev-trail{padding:14px 0}
+.ev-banner{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:18px;background:#103e34;padding:36px 5% 64px;border-radius:24px;color:white}
+.ev-banner:before{content:"";position:absolute;width:580px;aspect-ratio:1;top:-115px;right:-70px;background:repeating-radial-gradient(circle,transparent 0 11px,#f8cf821a 11px 12.5px);z-index:-1}
+.ev-banner h1{margin:10px 0;color:#fff;font:700 clamp(38px,5vw,64px)/1.07 Georgia,serif;letter-spacing:-1.2px}
+.ev-banner p{margin:12px 0 18px;max-width:545px;font-size:17px;color:#eefaf5}
+#eventsPage .ev-banner .btn{background:#ffdb90;color:#123b33;border:1px solid #ffdb90;padding:12px 17px;margin:0 7px 6px 0}
+#eventsPage .ev-banner .ghost{background:#103e34;color:white;border-color:#95c7bd}
+#eventsPage .ev-banner .btn:hover{text-decoration:underline;text-underline-offset:4px}
+.ev-banner svg{width:31%;max-width:330px;flex:none;filter:drop-shadow(0 9px 14px #041e1759)}
+#eventFilters{position:relative;margin:-40px 3.6% 20px;display:grid;grid-template-columns:1.25fr 1.15fr 1fr 1fr;gap:13px;padding:20px;background:#fff;border:1px solid #d1dce6;box-shadow:0 6px 21px #1427380c;border-radius:16px}
+#eventFilters label{min-width:0;font-size:14px;font-weight:700;margin:0}
+#eventFilters .field,#eventFields .field,#ticketBody .field{min-width:0;width:100%;max-width:100%;color:#0f172a;background:#fff;border:1px solid #8495a8;border-radius:9px;padding:10px 11px;font-size:16px;min-height:46px;margin:5px 0 0}
+#eventFields{margin:17px 0;padding:15px;min-inline-size:0;background:#f1f6fc;border-radius:14px;border:1px solid #b8c7d9}
+#eventFields legend{padding:0 5px;color:#163e34;font-size:18px;font-weight:750}
+#eventFields small{display:block;margin:7px 0}
+#eventFields .muted{font-size:14px;margin-bottom:0}
+.ev-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin:0 3.6% 26px}
+.ev-toolbar button{background:white;color:#1e3859;font-size:15px;font-weight:650;border-radius:24px;border:1px solid #9bafc6;min-height:44px;padding:9px 17px}
+.ev-toolbar [aria-pressed=true]{background:#123f36;border-color:#123f36;color:white;box-shadow:inset 0 -3px #ffda88}
+#clearEvents{border:0;background:transparent;color:#173d90;text-decoration:underline;text-underline-offset:3px}
+.ev-head h2,.ev-host h2{font:700 30px/1.2 Georgia,serif;letter-spacing:-.5px;margin:6px 0}
+#eventGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:14px 0 24px}
+.ev-empty{grid-column:1/-1;display:flex;gap:18px;align-items:center;background:white;padding:24px;border:1px solid #c9d6e4;border-radius:16px}
+.ev-empty h3,.ev-empty p,.ev-host p{margin:5px 0}
+.ev-empty strong,.ev-date{display:grid;text-align:center;place-content:center;min-width:62px;min-height:64px;border-radius:12px;background:#ffe4a8;color:#183b32;font-size:26px;line-height:1.2}
+.ev-date span{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:1px}
+.event-card{display:flex;flex-direction:column;min-width:0;background:#fff;overflow:hidden;border:1px solid #cfdae6;border-radius:16px;box-shadow:0 5px 18px #14273809}
+.event-card .ev-art{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;padding:20px 58px 20px 16px;min-height:120px;background:repeating-radial-gradient(circle at 88% 140%,transparent 0 11px,#fff1 12px 14px),#154b40;color:white;font:700 22px/1.2 Georgia,serif}
+.event-card .ev-art:has(img){height:208px;align-items:end}
+.ev-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ev-date{z-index:1;font-family:system-ui,sans-serif}
+.event-card .save{position:absolute;top:12px;right:12px;border-radius:50%;width:44px;height:44px;background:white;color:#124435;border:1px solid #a0b3c4;font:700 22px/1 system-ui}
+.ev-body{padding:18px;overflow-wrap:anywhere;display:flex;flex-direction:column;flex:1}
+.ev-body h3{font-size:21px;line-height:1.25;margin:6px 0}
+.ev-body p,#eventDetails p{margin:4px 0}
+.ev-time{color:#124938;font-size:15px;font-weight:730}
+.ev-body .detail-links{margin:auto 0 0;padding-top:16px}
+.ev-host{background:#e2ecfb;border-radius:18px;margin-bottom:26px;padding:24px;border:1px solid #bacde6}
+.ev-host div{flex:1 1 500px}
+#eventsPage .btn,#eventDetails .btn,#ticketPanel .btn{min-height:44px;white-space:normal;overflow-wrap:anywhere;line-height:1.35;text-decoration:none}
+#eventDetails,#ticketPanel{overflow-wrap:anywhere}
+#eventDetails{padding:16px;border:1px solid #bccfe2;background:#f4f8fc;border-radius:14px}
+#eventDetails img{display:block;max-width:100%;max-height:440px;object-fit:contain;border-radius:10px;margin:0 auto 12px}
+#eventDetails .ev-cta{margin-top:12px;display:flex;justify-content:center;text-align:center;width:100%}
+#ticketPanel{width:min(94vw,530px);max-height:90dvh}
+.ev-pass{border:1px solid #b4c9df;border-radius:15px;margin:15px 0;background:#f4f8fc;overflow:hidden}
+.ev-pass h3{background:#123f36;font:700 22px/1.25 Georgia,serif;color:white;padding:16px;margin:0}
+.ev-pass section{padding:16px}
+.ev-pass p{margin:4px 0 8px}
+.ev-code{text-align:center;border-top:2px dashed #b6c6d6;padding:16px 10px;background:white}
+.ev-code canvas{display:block;max-width:168px;margin:0 auto;image-rendering:pixelated}
+.ev-code code{display:block;font-size:clamp(13px,3.8vw,18px);letter-spacing:.35px;font-weight:750;margin-bottom:8px}
+#ticketBody video{display:block;width:100%;max-height:240px;margin:8px 0;border-radius:12px}
+#ticketFeedback{font-weight:700;color:#153d35}
+@media(max-width:900px){#eventFilters,#eventGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.ev-banner svg{width:26%}}
+@media(max-width:680px){
+ .ev-banner{padding:24px 18px 42px;border-radius:17px}.ev-banner p{font-size:16px}.ev-banner svg{display:none}
+ #eventsPage .ev-banner .btn{font-size:14px;padding:10px 12px}
+ #eventFilters{padding:14px;gap:12px;margin:-28px 9px 16px}
+ #eventFilters label:nth-child(-n+2){grid-column:1/-1}
+ .ev-toolbar{gap:6px;margin:0 0 20px}.ev-toolbar button{font-size:14px;padding:8px 12px}
+ #eventGrid{grid-template-columns:minmax(0,1fr)}.ev-empty,.ev-host{padding:18px}.ev-empty strong{display:none}
+ #eventFields{padding:12px}#ticketPanel{padding:16px}
+}
+</style><link rel="canonical" href="https://habeshaloop.com/"><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"HabeshaLoop","url":"https://habeshaloop.com/","description":"Ethiopian and Eritrean community directory: restaurants, businesses, churches, IT training and services across the United States.","potentialAction":{"@type":"SearchAction","target":"https://habeshaloop.com/?q={search_term_string}","query-input":"required name=search_term_string"}}</script><style id="hl-assistant-css">
 #aiStart,
 #aiChat {
   background: var(--deep);
@@ -221,7 +290,49 @@
 </style></head>
 <body>
 <header class="top"><div class="wrap nav"><a class="brand" href="#home" aria-label="HL | HabeshaLoop home"><img class="hlmark" src="data:image/jpeg;base64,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" alt="" width="38" height="38" style="border-radius:50%;object-fit:contain"><span class="wordmark">HabeshaLoop</span></a><button class="btn ghost location-pill" id="nearMe" type="button">📍 Near Me</button><nav class="links" aria-label="Main navigation"><button id="langToggle" type="button" hidden aria-pressed="false">አማርኛ</button><select id="uiLanguage" class="nav-select" aria-label="Interface language"><option value="en">English</option><option value="am">አማርኛ</option><option value="ti" disabled>ትግርኛ — planned</option><option value="om" disabled>Afaan Oromoo — planned</option><option value="so" disabled>Soomaali — planned</option></select><button class="btn ghost" id="savedNav" aria-pressed="false">♡ Saved <span id="saveCount">0</span></button><button class="btn ghost" id="accountNav" type="button">Sign in</button><button class="btn auth-secondary" id="signupNav" type="button">Sign up</button><button class="btn ghost" id="inboxNav" hidden>✉ Messages</button><button class="btn ghost" id="adminNav" hidden>Moderation</button><button class="btn" id="advertiseNav" type="button" hidden>📣 Advertise</button><button class="btn" id="postNav">+ Post Listing · $5</button></nav></div></header>
-<main id="home"><div class="wrap" id="sharedNotice" role="status" hidden></div><section class="hero"><div class="wrap hero-inner"><div><div class="eyebrow">አብረን እንደግ • Grow Together</div><h1>Your community, closer.</h1><p>Find Ethiopian and Eritrean restaurants, local businesses, classes and community ads across the United States.</p><p id="heroStats" style="font-weight:700;color:var(--green);margin-top:10px"></p></div><a id="diningLink" href="/?guide=dmv" aria-label="Explore the DC, Maryland and Virginia dining guide">
+<main id="eventsPage" hidden>
+<div class="wrap">
+ <div class="ev-trail"><a href="/">← Marketplace</a><button class="btn ghost" id="myTickets">My tickets</button></div>
+ <section class="ev-banner">
+  <div><span class="guide-kicker">HabeshaLoop · የማህበረሰብ ዝግጅቶች</span>
+   <h1>Events &amp; tickets</h1><p>Find Ethiopian and Eritrean concerts, coffee gatherings, festivals and more. Make plans with your community.</p>
+   <button class="btn" id="postEvent">+ Post an event</button><button class="btn ghost" id="inviteEvent">Invite an organizer</button>
+  </div>
+  <svg viewBox="0 0 320 200" aria-hidden="true">
+   <defs><path id="evStub" d="M14 0H246Q260 0 260 14V55A13 13 0 0 0 260 81V122Q260 136 246 136H14Q0 136 0 122V81A13 13 0 0 0 0 55V14Q0 0 14 0Z"/></defs>
+   <g transform="translate(40 8) rotate(9 130 68)"><use href="#evStub" fill="#a7d7ce"/><path d="M18 17H235" stroke="#246759" stroke-width="4" stroke-dasharray="4 5"/></g>
+   <g transform="translate(27 43) rotate(-10 130 68)"><use href="#evStub" fill="#ffda88"/>
+    <path stroke="#835a1a" stroke-dasharray="5 6" stroke-width="2" d="M196 1V135"/>
+    <path stroke="#163e34" stroke-width="4" stroke-dasharray="2 3 5 4 2 1 4 5 7 2" d="M216 15V121M223 15V121M230 15V121M237 15V121"/>
+    <g fill="none" stroke="#164638" stroke-width="4"><path d="M28 23h140M28 113h140M42 68 64 46 86 68 64 90ZM106 68 128 46 150 68 128 90Z"/><path d="M64 68 96 36 128 68 96 100Z" fill="#ffeac1"/></g>
+    <path d="M96 47 103 61 117 68 103 75 96 89 89 75 75 68 89 61Z" fill="#164638"/>
+   </g>
+  </svg>
+ </section>
+ <form id="eventFilters" role="search" aria-label="Search events">
+  <label>Event or organizer<input class="field" id="eventSearch" type="search" placeholder="Music, festival, host…"></label>
+  <label>Location<input class="field" id="eventPlace" type="search" placeholder="City, state or venue"></label>
+  <label>Category<select id="eventTypeFilter" class="field"><option value="">All events</option></select></label>
+  <label>Tickets<select id="eventModeFilter" class="field"><option value="">All options</option><option value="free">Free tickets</option><option value="external">Organizer tickets</option><option value="info">Announcements</option></select></label>
+ </form>
+ <div class="ev-toolbar" role="group" aria-label="Event dates">
+  <button data-period="all" aria-pressed="true">Upcoming</button><button data-period="today" aria-pressed="false">Today</button>
+  <button data-period="weekend" aria-pressed="false">This weekend</button><button data-period="month" aria-pressed="false">Next 30 days</button>
+  <button id="clearEvents">Clear filters</button>
+ </div>
+ <div class="ev-head"><h2>What’s on</h2><span id="eventCount" class="muted" role="status"></span></div>
+ <section id="eventGrid" aria-label="Event results"></section>
+ <aside class="ev-host"><div><h2>Bring your people together.</h2>
+   <p>Draft an ad for free. Pay $5 after approval for 30 days of placement. Event ads come down when the event ends, even if that’s sooner.</p>
+   <p>Use free HabeshaLoop tickets and check-in, link to your own ticket seller or simply announce your event.</p></div>
+   <button class="btn" id="eventStart">Start a free event draft</button></aside>
+</div>
+</main>
+<dialog id="ticketPanel" aria-labelledby="ticketHeading">
+ <div class="dialog-head"><h2 id="ticketHeading">My tickets</h2><button type="button" class="close" aria-label="Close" data-close="ticketPanel">×</button></div>
+ <div id="ticketBody"></div><p id="ticketFeedback" role="status"></p>
+</dialog>
+<main id="home"><div class="wrap" id="sharedNotice" role="status" hidden></div><section class="hero"><div class="wrap hero-inner"><div><div class="eyebrow">አብረን እንደግ • Grow Together</div><h1>Your community, closer.</h1><p>Find Ethiopian and Eritrean restaurants, local businesses, classes and community ads across the United States.</p><p id="heroStats" style="font-weight:700;color:var(--green);margin-top:10px"></p><a id="eventsNav" href="/?events=1"><svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4Z"/><path d="M15 5v14" stroke-dasharray="3 2"/></svg> Events &amp; tickets <span aria-hidden="true">→</span></a></div><a id="diningLink" href="/?guide=dmv" aria-label="Explore the DC, Maryland and Virginia dining guide">
 <span class="guide-kicker">DC · Maryland · Virginia</span><strong>Where should we eat?</strong>
 <span class="guide-caption">Choose from <span id="diningCount"></span> places and share your picks with friends.</span>
 <span class="guide-route">Open dining guide <span aria-hidden="true">→</span></span></a></div></section>
@@ -272,14 +383,44 @@
 <label for="lessonLevel">Level or grade</label><input class="field" id="lessonLevel" maxlength="60">
 <label for="lessonFormat">Lesson format</label><select class="field" id="lessonFormat"><option value="">Choose if applicable</option><option>Online</option><option>In person</option><option>Online and in person</option></select>
 <label for="lessonTime">Availability</label><input class="field" id="lessonTime" maxlength="90">
-<small>Enter your service area and rate below. Students can reach you through Messages.</small></section><label for="postStateSearch">State (search or select)</label><input class="field" id="postStateSearch" type="search" list="postStateList" placeholder="🔍 Type state name, e.g. Maryland" autocomplete="off"><datalist id="postStateList"></datalist><select class="field" id="postState" required><option value="">Select state or DC</option></select><label for="location">City or area</label><input class="field" id="location" required maxlength="60" placeholder="e.g. Frederick"><div id="businessFields" hidden><label for="bizPhone">Business phone (optional)</label><input class="field" id="bizPhone" type="tel" maxlength="30" placeholder="e.g. 301-555-0123"><label for="bizWebsite">Business website (optional)</label><input class="field" id="bizWebsite" type="url" maxlength="120" placeholder="https://yourbusiness.com"></div><div id="careFields" hidden><label for="careType">I am</label><select class="field" id="careType"><option value="Family looking for care">👨‍👩‍👧 A family looking for a nanny/babysitter</option><option value="Nanny / babysitter offering care">🧸 A nanny/babysitter offering care</option><option value="Elder caregiver offering care">🤝 An elder caregiver offering care</option></select><label for="careLive">Live-in or live-out</label><select class="field" id="careLive"><option value="">Select</option><option>Live-in</option><option>Live-out</option><option>Live-in or live-out - flexible</option></select><label for="careRate">Pay / rate per hour</label><input class="field" id="careRate" maxlength="30" placeholder="e.g. $18/hour"><label for="careExp">Experience</label><select class="field" id="careExp"><option value="">Select experience</option><option>Less than 1 year</option><option>1–2 years</option><option>3–5 years</option><option>5–10 years</option><option>10+ years</option></select><label for="careKids">Children ages / care needs</label><input class="field" id="careKids" maxlength="80" placeholder="e.g. 2 kids, ages 3 and 5"><label for="careSchedule">Schedule / availability</label><input class="field" id="careSchedule" maxlength="80" placeholder="e.g. Mon–Fri, 8am–5pm"><label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="careCpr"> CPR / First Aid certified</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="careBg"> Willing to do a background check</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="careDrive"> Can drive / has own car</label></div><label for="postLanguages">Languages spoken (optional)</label><input class="field" id="postLanguages" maxlength="120" placeholder="e.g. Amharic, Tigrinya, English"><label for="price">Price / rate (optional)</label><input class="field" id="price" maxlength="50" placeholder="e.g. $1,500 / month"><label for="description">Description</label><textarea class="field" id="description" required maxlength="1000"></textarea><div class="form-actions"><button class="btn ghost" type="button" data-close="postDialog">Cancel</button><button class="btn" type="submit" id="publishButton">Save free draft</button></div></form></dialog>
-<dialog id="detailDialog" aria-labelledby="detailTitle"><div class="dialog-head"><h2 id="detailTitle"></h2><button class="close" data-close="detailDialog" aria-label="Close">×</button></div><p class="tag" id="detailCategory"></p><h3 id="detailPrice"></h3><p id="detailLocation" class="muted"></p><p id="detailPosted" class="post-date" hidden></p><p id="detailDescription" style="white-space:pre-wrap"></p><div class="source-info" id="sourceInfo" hidden></div><p class="notice" id="detailNotice"></p><div id="cloudActions" class="cloud-actions"></div><div class="detail-links" id="detailLinks" hidden></div><button class="btn ghost" type="button" id="editListing" hidden>Edit listing</button><button class="btn ghost" id="deleteListing" hidden>Remove my local listing</button></dialog>
+<small>Enter your service area and rate below. Students can reach you through Messages.</small></section><fieldset id="eventFields" hidden disabled>
+ <legend>Event details</legend>
+ <label for="eventHost">Organizer name</label><input class="field" id="eventHost" maxlength="100" required>
+ <label for="eventType">Event category</label><select class="field" id="eventType" required><option value="">Choose a category</option></select>
+ <label for="eventVenue">Venue and street address or online platform</label><input class="field" id="eventVenue" required maxlength="180" placeholder="Venue name, street address">
+ <label for="eventZone">Event time zone</label>
+ <select id="eventZone" class="field" required>
+  <option value="America/New_York">Eastern</option><option value="America/Chicago">Central</option>
+  <option value="America/Denver">Mountain</option><option value="America/Phoenix">Arizona (Phoenix)</option>
+  <option value="America/Los_Angeles">Pacific</option><option value="America/Anchorage">Alaska (Anchorage)</option>
+  <option value="Pacific/Honolulu">Hawaii</option><option value="America/Adak">Aleutian Islands (Adak)</option>
+  <option value="Africa/Addis_Ababa">Ethiopia &amp; Eritrea</option><option value="UTC">UTC</option>
+ </select>
+ <label for="eventStartTime">Starts</label><input class="field" id="eventStartTime" type="datetime-local" required>
+ <label for="eventEndTime">Ends</label><input class="field" id="eventEndTime" type="datetime-local" required>
+ <label for="eventMode">Admission</label>
+ <select class="field" id="eventMode">
+  <option value="free">Free tickets on HabeshaLoop</option>
+  <option value="external">Sell through my ticket link</option>
+  <option value="info">Announcement only</option>
+ </select>
+ <div id="freeEventFields"><label for="eventCapacity">Number of free tickets</label>
+ <input class="field" type="number" min="1" max="99999" step="1" id="eventCapacity" inputmode="numeric" required>
+ <small>One free ticket per account. Once reserved, the date, venue, title and ticket settings are locked. You can still edit the description.</small></div>
+ <div id="paidEventFields" hidden><label for="eventURL">Public HTTPS ticket page</label>
+ <input class="field" type="url" id="eventURL" maxlength="1000" placeholder="https://www.eventbrite.com/e/…" disabled required>
+ <label for="eventCost">Ticket price, including currency</label><input class="field" id="eventCost" maxlength="50" placeholder="From $25 USD" disabled required>
+ <small>You and your ticket provider handle payments, fees, refunds and admission. Include the refund policy in your description.</small></div>
+ <p class="muted">The $5 ad runs for 30 days after approval and payment, or until the event ends if sooner. Add a flyer using the photo field when you submit for review.</p>
+</fieldset>
+<label for="postStateSearch">State (search or select)</label><input class="field" id="postStateSearch" type="search" list="postStateList" placeholder="🔍 Type state name, e.g. Maryland" autocomplete="off"><datalist id="postStateList"></datalist><select class="field" id="postState" required><option value="">Select state or DC</option></select><label for="location">City or area</label><input class="field" id="location" required maxlength="60" placeholder="e.g. Frederick"><div id="businessFields" hidden><label for="bizPhone">Business phone (optional)</label><input class="field" id="bizPhone" type="tel" maxlength="30" placeholder="e.g. 301-555-0123"><label for="bizWebsite">Business website (optional)</label><input class="field" id="bizWebsite" type="url" maxlength="120" placeholder="https://yourbusiness.com"></div><div id="careFields" hidden><label for="careType">I am</label><select class="field" id="careType"><option value="Family looking for care">👨‍👩‍👧 A family looking for a nanny/babysitter</option><option value="Nanny / babysitter offering care">🧸 A nanny/babysitter offering care</option><option value="Elder caregiver offering care">🤝 An elder caregiver offering care</option></select><label for="careLive">Live-in or live-out</label><select class="field" id="careLive"><option value="">Select</option><option>Live-in</option><option>Live-out</option><option>Live-in or live-out - flexible</option></select><label for="careRate">Pay / rate per hour</label><input class="field" id="careRate" maxlength="30" placeholder="e.g. $18/hour"><label for="careExp">Experience</label><select class="field" id="careExp"><option value="">Select experience</option><option>Less than 1 year</option><option>1–2 years</option><option>3–5 years</option><option>5–10 years</option><option>10+ years</option></select><label for="careKids">Children ages / care needs</label><input class="field" id="careKids" maxlength="80" placeholder="e.g. 2 kids, ages 3 and 5"><label for="careSchedule">Schedule / availability</label><input class="field" id="careSchedule" maxlength="80" placeholder="e.g. Mon–Fri, 8am–5pm"><label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="careCpr"> CPR / First Aid certified</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="careBg"> Willing to do a background check</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="careDrive"> Can drive / has own car</label></div><label for="postLanguages">Languages spoken (optional)</label><input class="field" id="postLanguages" maxlength="120" placeholder="e.g. Amharic, Tigrinya, English"><label for="price">Price / rate (optional)</label><input class="field" id="price" maxlength="50" placeholder="e.g. $1,500 / month"><label for="description">Description</label><textarea class="field" id="description" required maxlength="1000"></textarea><div class="form-actions"><button class="btn ghost" type="button" data-close="postDialog">Cancel</button><button class="btn" type="submit" id="publishButton">Save free draft</button></div></form></dialog>
+<dialog id="detailDialog" aria-labelledby="detailTitle"><div class="dialog-head"><h2 id="detailTitle"></h2><button class="close" data-close="detailDialog" aria-label="Close">×</button></div><p class="tag" id="detailCategory"></p><h3 id="detailPrice"></h3><section id="eventDetails" hidden aria-label="Event admission"></section><p id="detailLocation" class="muted"></p><p id="detailPosted" class="post-date" hidden></p><p id="detailDescription" style="white-space:pre-wrap"></p><div class="source-info" id="sourceInfo" hidden></div><p class="notice" id="detailNotice"></p><div id="cloudActions" class="cloud-actions"></div><div class="detail-links" id="detailLinks" hidden></div><button class="btn ghost" type="button" id="editListing" hidden>Edit listing</button><button class="btn ghost" id="deleteListing" hidden>Remove my local listing</button></dialog>
 <dialog id="accountDialog" aria-labelledby="authTitle"><div class="dialog-head"><h2 id="authTitle">Sign in to HabeshaLoop</h2><button class="close" data-close="accountDialog" aria-label="Close">×</button></div>
 <p id="cloudStatus" class="cloud-status" role="status">Connecting…</p>
 <div id="authGuest"><div class="auth-tabs" role="group" aria-label="Account options"><button class="auth-tab" id="signinTab" type="button" aria-pressed="true">Sign in</button><button class="auth-tab" id="signupTab" type="button" aria-pressed="false">Sign up</button></div>
 <p id="authNotice" class="auth-note" role="status" hidden></p><form id="authForm"><label for="authEmail">Email address</label><input class="field" id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"><label for="authPassword" id="passwordLabel">Password</label><input class="field" id="authPassword" type="password" autocomplete="current-password" required><div id="confirmPasswordRow" hidden><label for="confirmPassword">Confirm password</label><input class="field" id="confirmPassword" type="password" autocomplete="new-password" disabled></div><button class="btn auth-submit" id="authSubmit" type="submit" disabled>Sign in</button><div class="auth-secondary"><button class="auth-inline" type="button" id="resetPassword" disabled>Forgot password?</button><button class="auth-inline" type="button" id="resendConfirmation" hidden disabled>Resend confirmation email</button></div></form>
 <p class="auth-switch"><span id="authSwitchText">New to HabeshaLoop?</span> <button type="button" id="authSwitchBtn">Create an account</button></p><button class="btn ghost" id="googleSignIn" hidden style="margin-top:12px" type="button" disabled>Google login (setup pending)</button></div>
-<form id="recoveryForm" hidden><label for="newPassword">New password</label><input id="newPassword" class="field" required minlength="8" type="password" autocomplete="new-password"><button class="btn" type="submit">Update password</button></form><div id="accountPanel" hidden><p id="accountEmail" class="muted account-email"></p><form id="profileForm"><label for="profileName">Display name</label><input id="profileName" class="field" required maxlength="80"><button class="btn" type="submit" style="margin-top:12px">Save profile</button></form><button id="logout" class="btn ghost" style="margin-top:12px">Sign out</button><hr><h3>Privacy &amp; account</h3><p class="muted">Delete your account and associated marketplace data permanently. This also removes conversations involving your account. Local drafts and device bookmarks are separate.</p><button id="deleteAccount" type="button" class="btn ghost">Delete my account</button></div></dialog>
+<form id="recoveryForm" hidden><label for="newPassword">New password</label><input id="newPassword" class="field" required minlength="8" type="password" autocomplete="new-password"><button class="btn" type="submit">Update password</button></form><div id="accountPanel" hidden><button id="accountTickets" type="button" class="btn ghost">My tickets</button><p id="accountEmail" class="muted account-email"></p><form id="profileForm"><label for="profileName">Display name</label><input id="profileName" class="field" required maxlength="80"><button class="btn" type="submit" style="margin-top:12px">Save profile</button></form><button id="logout" class="btn ghost" style="margin-top:12px">Sign out</button><hr><h3>Privacy &amp; account</h3><p class="muted">Delete your account and associated marketplace data permanently. This also removes conversations involving your account. Local drafts and device bookmarks are separate.</p><button id="deleteAccount" type="button" class="btn ghost">Delete my account</button></div></dialog>
 <dialog id="businessContact" aria-labelledby="businessRecipient">
 <div class="dialog-head"><h2 id="businessRecipient"></h2><button type="button" class="close" data-close="businessContact" aria-label="Close">×</button></div>
 <p class="muted" id="businessArea"></p>
@@ -326,6 +467,7 @@ function lessonInfo(){
  return Object.entries(lessonKeys).filter(([k,id])=>$(id).value.trim()).map(([k,id])=>k+": "+$(id).value.trim());
 }
 function syncPostService(){
+ hlEvents.syncForm();
  serviceChoices($("postService"),$("postCat").value,false);
  $("lessonFields").hidden=$("postService").value!=="Tutor";
  $("businessFields").hidden=$("postCat").value!=="Businesses";
@@ -404,7 +546,7 @@ const discovery=(()=>{
   });
   function shareListing(x){
     if(!isPublic(x))return;
-    const title=x.title+" · "+x.city;
+    const title=x.title+" · "+x.city+(x.event?"\n"+hlEvents.when(x.event)+" · "+x.price:"");
     share({title:"Share listing",listing:x.id,url:publicUrl({listing:x.id}),
       en:title+"\nSee the details on HabeshaLoop.",am:title+"\nዝርዝሩን በHabeshaLoop ይመልከቱ።"});
   }
@@ -412,6 +554,9 @@ const discovery=(()=>{
     const place=Object.hasOwn(states,state)?state:"";
     const type=cats.some(c=>c[0]===category)?category:"Businesses";
     const where=place?" · "+states[place]:"";
+    if(type==="Events")return share({title:"Invite an organizer",url:publicUrl({post:type,state:place}),
+      en:"Planning an event? Share it on HabeshaLoop for $5 after approval. Offer free tickets or link to your own ticket page.",
+      am:"ዝግጅት አለዎት? በHabeshaLoop ላይ በ5 ዶላር ያስተዋውቁ። ነፃ ትኬት ያቅርቡ ወይም የትኬት መግዣ አገናኝ ያክሉ።"});
     share({title:"Invite a business",url:publicUrl({post:type,state:place}),
       en:type+where+"\nHelp people in our community find your business on HabeshaLoop. Start a free draft and publish for $5 for 30 days after approval.",
       am:type+where+"\nየማህበረሰባችን አባላት ንግድዎን በHabeshaLoop በቀላሉ እንዲያገኙት ያድርጉ። ማስታወቂያዎን በነፃ ያዘጋጁ። ከጸደቀ በኋላ በ5 ዶላር ለ30 ቀናት ያስተዋውቁ።"});
@@ -548,6 +693,343 @@ const discovery=(()=>{
     expire(ids){if(sharePayload?.listing&&ids.includes(sharePayload.listing))sharePanel.close()}};
 })();
 
+// UTC storage, local venue times for display, search and authoring.
+const hlEvents=(()=>{
+ const page=$("eventsPage"),filters=$("eventFilters"),panel=$("ticketPanel"),body=$("ticketBody"),feedback=$("ticketFeedback");
+ const initialTitle=document.title,params=new URLSearchParams(location.search);
+ const btn=(label,action,primary=false)=>{
+   const b=elem("button",primary?"btn":"btn ghost",label);b.type="button";b.onclick=action;return b;
+ };
+ const fmt=(value,zone,options)=>new Intl.DateTimeFormat("en-US",{timeZone:zone,...options}).format(new Date(value));
+ const wall=(value,zone)=>{
+   const parts=Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(value)).map(x=>[x.type,x.value]));
+   return parts.year+"-"+parts.month+"-"+parts.day+"T"+parts.hour+":"+parts.minute;
+ };
+ function instant(value,zone){
+   const t=Date.parse(value+":00Z");
+   if(!Number.isFinite(t))throw Error("Choose a valid date and time.");
+   const offsets=[-1,0,1].map(i=>{
+     const sample=t+i*86400000;
+     return Date.parse(wall(sample,zone)+":00Z")-sample;
+   });
+   const choices=[...new Set(offsets)].map(o=>t-o).filter(d=>wall(d,zone)===value);
+   if(choices.length!==1)throw Error("This local time is skipped or repeated during a clock change. Choose another time.");
+   return new Date(choices[0]).toISOString();
+ }
+ function when(e){
+   const date={weekday:"short",month:"short",day:"numeric",year:"numeric"},time={hour:"numeric",minute:"2-digit"};
+   const same=wall(e.starts,e.zone).slice(0,10)===wall(e.ends,e.zone).slice(0,10);
+   return fmt(e.starts,e.zone,{...date,...time})+" – "+fmt(e.ends,e.zone,{...(same?{}:date),...time,timeZoneName:"short"});
+ }
+ function ticketURL(value){
+   if(!value||/[\s\\\x00-\x1f]/.test(value))return null;
+   try{
+     const u=new URL(value);
+     if(u.protocol!=="https:"||u.username||u.password||u.port||u.href.length>1000||
+        !/^https:\/\/([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}\//.test(u.href))return null;
+     return u;
+   }catch{return null}
+ }
+ for(const type of ["Music","Community","Faith","Food & drink","Arts & culture","Family","Business","Classes","Sports","Other"]){
+   opt($("eventTypeFilter"),type,type);opt($("eventType"),type,type);
+ }
+ function syncForm(){
+   const event=$("postCat").value==="Events",mode=$("eventMode").value;
+   $("eventFields").hidden=$("eventFields").disabled=!event;
+   $("price").disabled=$("price").hidden=document.querySelector('label[for="price"]').hidden=event;
+   $("freeEventFields").hidden=$("eventCapacity").disabled=mode!=="free";
+   $("paidEventFields").hidden=$("eventCost").disabled=$("eventURL").disabled=mode!=="external";
+   $("title").placeholder=event?"e.g. Community coffee gathering":"e.g. Two-bedroom apartment";
+   $("postCat").disabled=!!editing?.owner&&!!editing?.event;
+   $("postCat").querySelector('option[value="Events"]').disabled=!!editing?.owner&&!editing.event;
+ }
+ $("eventMode").onchange=syncForm;
+ function prefill(x){
+   const e=x.event;if(!e)return;
+   for(const key of ["host","venue","zone","mode","type","capacity"])$("event"+key[0].toUpperCase()+key.slice(1)).value=e[key]??"";
+   $("eventStartTime").value=wall(e.starts,e.zone);$("eventEndTime").value=wall(e.ends,e.zone);
+   $("eventURL").value=e.url||"";$("eventCost").value=e.mode==="external"?x.price:"";$("price").value="";
+   syncForm();
+ }
+ function collect(data){
+   const read=id=>$(id).value.trim(),zone=read("eventZone"),mode=read("eventMode");
+   const e={zone,mode,venue:read("eventVenue"),host:read("eventHost"),type:read("eventType"),
+     starts:instant(read("eventStartTime"),zone),ends:instant(read("eventEndTime"),zone)};
+   if(!e.venue||!e.host)throw Error("Enter a venue and organizer name.");
+   if(Date.parse(e.ends)<=Date.parse(e.starts)||Date.parse(e.ends)<=Date.now())throw Error("The end time must be after the start and in the future.");
+   if(mode==="free"){e.capacity=Number(read("eventCapacity"));data.price="Free"}
+   if(mode==="external"){
+     const url=ticketURL(read("eventURL"));
+     if(!url||!read("eventCost"))throw Error("Enter a public HTTPS ticket page and the ticket price.");
+     e.url=url.href;data.price=read("eventCost");
+   }
+   if(mode==="info")data.price="Event announcement";
+   data.event=e;
+ }
+ function start(){
+   if(($("title").value||$("description").value)&&$("postCat").value!=="Events"){
+     if(!confirm("Replace your unsaved form with an event draft?"))return;
+     $("postForm").reset();
+   }
+   $("postCat").value="Events";$("postTitle").textContent="Post an event";
+   $("publishMode").value="local";$("postNav").click();
+ }
+ $("postEvent").onclick=$("eventStart").onclick=start;
+ $("inviteEvent").onclick=()=>discovery.invite("Events","");
+ function home(){
+   if(page.hidden)return;
+   page.hidden=true;$("home").hidden=false;document.title=initialTitle;
+   history.replaceState(null,"",location.pathname);
+ }
+ if(params.get("events")==="1"&&!["checkout","code","listing","post"].some(x=>params.has(x))){
+   page.hidden=false;$("home").hidden=true;document.title="Events & tickets | HabeshaLoop";
+   document.querySelector(".brand").href="/";
+   for(const id of ["nearMe","savedNav"])$(id).addEventListener("click",home,true);
+   document.addEventListener("click",ev=>{if(ev.target.closest('[data-mobile="explore"]'))home()},true);
+ }
+ let period="all",loaded=false,failed=false;
+ function eventCard(x){
+   const e=x.event,c=elem("article","event-card"),art=elem("div","ev-art"),info=elem("div","ev-body");
+   const day=elem("strong","ev-date");
+   day.append(elem("span","",fmt(e.starts,e.zone,{month:"short"})),fmt(e.starts,e.zone,{day:"numeric"}));
+   art.append(day);
+   if(x.image){const image=elem("img");image.src=x.image;image.alt="";image.loading="lazy";art.append(image)}
+   else art.append(elem("span","",e.type));
+   const saved=allSaved().has(x.id),save=btn(saved?"♥":"♡",()=>toggleSave(x.id));
+   save.className="save";save.setAttribute("aria-pressed",String(saved));save.setAttribute("aria-label",(saved?"Unsave ":"Save ")+x.title);art.append(save);
+   if(x.premium||x.featured)info.append(elem("span","tag",x.premium?"Premium promotion":"Featured promotion"));
+   info.append(elem("p","ev-time",when(e)),elem("h3","",x.title),elem("p","",e.venue+" · "+x.city),
+     elem("p","muted","By "+e.host),elem("p","",x.price));
+   const actions=elem("div","detail-links");
+   actions.append(btn(e.mode==="info"?"View event":e.mode==="external"?"Ticket details":"Free tickets",()=>showDetail(x),true),
+      btn("Share",()=>discovery.shareListing(x)));
+   info.append(actions);c.append(art,info);return c;
+ }
+ function dateMatches(e){
+   if(period==="all")return true;
+   const day=d=>Date.parse(wall(d,e.zone).slice(0,10)+"T00:00Z")/86400000;
+   const today=day(Date.now()),start=day(e.starts),end=day(Date.parse(e.ends)-1);
+   const weekday=new Date(today*86400000).getUTCDay(),saturday=today+(weekday===0?-1:6-weekday);
+   if(period==="weekend")return start<=saturday+1&&end>=saturday;
+   return start<=today+(period==="month"?29:0)&&end>=today;
+ }
+ function draw(){
+   if(page.hidden)return;
+   const q=$("eventSearch").value.trim().toLowerCase(),where=$("eventPlace").value.trim().toLowerCase();
+   const type=$("eventTypeFilter").value,mode=$("eventModeFilter").value;
+   const all=window.HLCloudRows.filter(x=>x.event&&discovery.isPublic(x)&&Date.parse(x.event.ends)>Date.now());
+   const tier=x=>x.premium?2:x.featured?1:0;
+   const list=all.filter(x=>{
+     const e=x.event;
+     return (!type||e.type===type)&&(!mode||e.mode===mode)&&dateMatches(e)&&
+       [x.title,e.host,e.type,x.desc].join(" ").toLowerCase().includes(q)&&
+       [x.city,states[x.state],e.venue].join(" ").toLowerCase().includes(where);
+   }).sort((a,b)=>tier(b)-tier(a)||Date.parse(a.event.starts)-Date.parse(b.event.starts));
+   const grid=$("eventGrid");grid.replaceChildren(...list.map(eventCard));
+   $("eventCount").textContent=loaded?list.length+" event"+(list.length===1?"":"s"):"";
+   if(!list.length){
+     const card=elem("div","ev-empty"),words=elem("div");
+     const title=!loaded?(failed?"Events couldn’t load":"Loading events…"):all.length?"No events match these filters":"No upcoming events yet";
+     const hint=!loaded?(failed?"Refresh the page to try again.":""):all.length?"Try a different date or location.":"Planning a gathering? Share the date and help people find their way there.";
+     words.append(elem("h3","",title),elem("p","muted",hint));
+     if(loaded)words.append(btn(all.length?"Show all events":"Post the first event",all.length?clearFilters:start));
+     card.append(elem("strong","","◇"),words);grid.append(card);
+   }
+ }
+ function setPeriod(v){
+   period=v;for(const b of document.querySelectorAll("[data-period]"))b.setAttribute("aria-pressed",String(b.dataset.period===v));
+   draw();
+ }
+ function clearFilters(){filters.reset();setPeriod("all")}
+ for(const b of document.querySelectorAll("[data-period]"))b.onclick=()=>setPeriod(b.dataset.period);
+ $("clearEvents").onclick=clearFilters;filters.oninput=draw;filters.onsubmit=ev=>{ev.preventDefault();draw()};
+ setTimeout(()=>{if(!loaded){failed=true;draw()}},14000);
+ function calendar(title,city,e,id){
+   const clean=s=>String(s).replace(/\\/g,"\\\\").replace(/\r?\n|\r/g,"\\n").replace(/[,;]/g,"\\$&");
+   const stamp=s=>new Date(s).toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");
+   const content=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//HabeshaLoop//Events//EN","BEGIN:VEVENT",
+     "UID:"+id+"@habeshaloop.com","DTSTAMP:"+stamp(Date.now()),"DTSTART:"+stamp(e.starts),"DTEND:"+stamp(e.ends),
+     "SUMMARY:"+clean(title),"LOCATION:"+clean(e.venue+", "+city),"END:VEVENT","END:VCALENDAR",""].join("\r\n");
+   const a=elem("a","btn ghost","Add to calendar");a.download="HabeshaLoop-event.ics";
+   a.href="data:text/calendar;charset=utf-8,"+encodeURIComponent(content);return a;
+ }
+ let pending=null,epoch=0,stopCamera=()=>{};
+ const request=(action,id=null,value={})=>window.HLCloud.eventAction(action,id,value);
+ function signin(id){
+   pending=id||"wallet";
+   window.HLAuthOpen?window.HLAuthOpen("signin"):$("accountNav").click();
+ }
+ function detail(x){
+   const area=$("eventDetails"),e=x.event;area.hidden=!e;area.replaceChildren();if(!e)return;
+   if(x.image){const image=elem("img");image.src=x.image;image.alt="Flyer for "+x.title;area.append(image)}
+   area.append(elem("p","ev-time",when(e)),elem("p","",e.venue+" · "+x.city),elem("p","muted",e.type+" · By "+e.host));
+   if(x.cancelled||Date.parse(e.ends)<=Date.now()){area.append(elem("p","",x.cancelled?"Event cancelled":"Event ended"));return}
+   if(!discovery.isPublic(x)){
+     area.append(elem("p","",e.mode==="external"?"Ticket page · "+e.url:e.mode==="free"?e.capacity+" free tickets":"Announcement only"));
+     return;
+   }
+   area.append(calendar(x.title,x.city,e,x.id));
+   if(e.mode==="external"){
+     const url=ticketURL(e.url);if(!url){area.append(elem("p","","Ticket page unavailable."));return}
+     area.append(elem("p","muted","You’ll leave HabeshaLoop for "+url.hostname+". The organizer and seller handle payment, tickets and refunds. Check the price and refund policy before you pay."));
+     const link=elem("a","btn ev-cta","Get tickets on "+url.hostname+" ↗");
+     link.href=url.href;link.target="_blank";link.rel="noopener noreferrer nofollow sponsored";area.append(link);
+   }else if(e.mode==="free"){
+     const note=elem("p","muted","One free ticket per account."),who=window.HLUser?.id;
+     let mine=false;
+     const reserve=btn(who?"Reserve a free ticket":"Sign in for a free ticket",async()=>{
+       if(!window.HLUser)return signin(x.id);
+       if(mine)return wallet(x.id);
+       reserve.disabled=true;
+       try{
+         await request("reserve",x.id);
+         if(note.isConnected){mine=true;reserve.textContent="View my ticket";note.textContent="Ticket reserved.";wallet(x.id)}
+       }catch(err){note.textContent=err.message}
+       finally{reserve.disabled=false}
+     },true);
+     reserve.classList.add("ev-cta");area.append(note,reserve);
+     request("availability",x.id).then(s=>{
+       if(!note.isConnected||reserve.disabled||mine||window.HLUser?.id!==who)return;
+       if(!s){note.textContent="Reservations are closed.";reserve.disabled=true;return}
+       mine=s.mine;
+       note.textContent=mine?"Your ticket is in My tickets.":s.remaining?s.remaining+" available · One free ticket per account.":"All free tickets have been claimed.";
+       if(mine)reserve.textContent="View my ticket";
+       else if(!s.remaining){reserve.disabled=true;reserve.textContent="Sold out"}
+     }).catch(()=>{});
+   }
+ }
+ function resetPanel(){
+   epoch++;stopCamera();body.replaceChildren();feedback.textContent="";
+ }
+ panel.addEventListener("close",resetPanel);
+ window.addEventListener("hl-user-change",()=>{
+   panel.close();resetPanel();
+   $("eventDetails").replaceChildren();
+   if(window.HLUser){pending=null;$("detailDialog").close()}
+ });
+ window.addEventListener("pagehide",()=>{panel.close();resetPanel()});
+ document.addEventListener("visibilitychange",()=>{if(document.hidden)stopCamera()});
+ function open(title){
+   resetPanel();$("ticketHeading").textContent=title;
+   if(!panel.open)panel.showModal();
+   panel.scrollTop=0;feedback.textContent="Loading…";return epoch;
+ }
+ // Generate the QR entirely in this browser. The printed code also works offline at the door.
+ async function qr(parent,code){
+   try{
+     const {default:create}=await import("https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/+esm");
+     if(!parent.isConnected)return;
+     const matrix=create(0,"M");matrix.addData(code,"Alphanumeric");matrix.make();
+     const n=matrix.getModuleCount(),canvas=elem("canvas");
+     canvas.width=canvas.height=(n+8)*6;canvas.setAttribute("aria-hidden","true");
+     const ctx=canvas.getContext("2d");
+     ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#000";
+     for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(matrix.isDark(i,j))ctx.fillRect((j+4)*6,(i+4)*6,6,6);
+     parent.prepend(canvas);
+   }catch{/* The full admission code is always printed below. */}
+ }
+ async function wallet(first){
+   if(!window.HLUser)return signin();
+   const seq=open("My tickets");
+   try{
+     const tickets=await request("wallet");
+     if(seq!==epoch)return;
+     feedback.textContent="";
+     body.append(elem("p","muted","Show your free ticket at the door. Keep your admission code private. For paid tickets, check with the organizer’s seller."));
+     if(!tickets.length)body.append(elem("p","","No free tickets yet."));
+     for(const t of tickets.sort((a,b)=>Number(b.listing===first)-Number(a.listing===first))){
+       const pass=elem("article","ev-pass"),details=elem("section");
+       pass.append(elem("h3","",t.title),details);
+       details.append(elem("p","ev-time",when(t.info)),elem("p","",t.info.venue+" · "+t.city),elem("p","muted","By "+t.info.host),elem("strong","","Free admission · "+t.state));
+       if(t.code){
+         const code=elem("div","ev-code"),actions=elem("div","detail-links");
+         code.append(elem("code","",t.code.match(/.{1,4}/g).join(" ")));
+         actions.append(calendar(t.title,t.city,t.info,t.listing),btn("Cancel ticket",async ev=>{
+           if(!confirm("Cancel your ticket to "+t.title+" and release the seat?"))return;
+           ev.currentTarget.disabled=true;
+           try{
+             await request("release",t.listing,{code:t.code});
+             if(seq===epoch){
+               const x=window.HLCloudRows.find(x=>x.id===t.listing);
+               if(x&&$("detailDialog").open&&activeId===x.id)detail(x);
+               await wallet();
+             }
+           }catch(err){if(seq===epoch)feedback.textContent=err.message}
+         }));
+         code.append(actions);pass.append(code);qr(code,t.code);
+       }
+       body.append(pass);
+     }
+     const browse=elem("a","btn ghost","Browse events");browse.href="/?events=1";body.append(browse);
+   }catch(err){if(seq===epoch)feedback.textContent=err.message}
+ }
+ $("myTickets").onclick=()=>wallet();
+ $("accountTickets").onclick=()=>wallet();
+ function camera(actions,field){
+   if(!window.BarcodeDetector||!navigator.mediaDevices?.getUserMedia)return;
+   let stream,timer,video,active=false;
+   const scan=btn("Scan QR code",async()=>{
+     if(active)return stopCamera();
+     active=true;scan.textContent="Stop camera";
+     try{
+       const reader=new BarcodeDetector({formats:["qr_code"]});
+       const source=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}}});
+       if(!active||!scan.isConnected){source.getTracks().forEach(t=>t.stop());return}
+       stream=source;video=elem("video");video.playsInline=video.muted=true;video.srcObject=source;
+       actions.after(video);await video.play();
+       while(active){
+         const results=await reader.detect(video);if(!active)return;
+         const match=results.find(item=>/^[0-9A-F]{20}$/.test(item.rawValue));
+         if(match){field.value=match.rawValue;feedback.textContent="Code read. Choose Check in to admit this guest.";stopCamera();return}
+         await new Promise(resolve=>{timer=setTimeout(resolve,220)});
+       }
+     }catch{if(active){feedback.textContent="Camera unavailable. Enter the code by hand.";stopCamera()}}
+   });
+   stopCamera=()=>{
+     active=false;clearTimeout(timer);stream?.getTracks().forEach(t=>t.stop());video?.remove();scan.textContent="Scan QR code";
+   };
+   actions.append(scan);
+ }
+ async function manage(r){
+   const seq=open("Event check-in");
+   const summary=elem("p","ev-time");
+   function paint(s){summary.textContent=s.booked+" of "+s.capacity+" reserved · "+s.used+" checked in"}
+   try{
+     const s=await request("summary",r.id);if(seq!==epoch)return;
+     feedback.textContent="";paint(s);
+     body.append(elem("h3","",r.title),elem("p","",when(r.event_info)),summary);
+     if(Date.parse(r.event_info.ends)<=Date.now())return;
+     const form=elem("form"),label=elem("label","","Admission code"),input=elem("input","field"),actions=elem("div","detail-links");
+     input.id="checkCode";label.htmlFor=input.id;input.required=true;input.maxLength=30;input.autocomplete="off";
+     const check=elem("button","btn","Check in");check.type="submit";actions.append(check);camera(actions,input);
+     form.append(label,input,actions);body.append(elem("p","muted","Check-in opens four hours before the event. Each code works once."),form);
+     form.onsubmit=async ev=>{
+       ev.preventDefault();const code=input.value.replace(/[\s-]/g,"").toUpperCase();
+       if(!/^[A-F0-9]{20}$/.test(code)){feedback.textContent="Enter the full 20-character code.";return}
+       check.disabled=true;stopCamera();feedback.textContent="Checking…";
+       try{
+         const result=await request("check_in",r.id,{code});if(seq!==epoch)return;
+         paint(result);feedback.textContent="Checked in successfully. Admit one guest.";input.value="";input.focus();
+       }catch(err){if(seq===epoch)feedback.textContent=err.message}
+       finally{check.disabled=false}
+     };
+   }catch(err){if(seq===epoch)feedback.textContent=err.message}
+ }
+ function ready(){
+   loaded=true;draw();
+   if(window.HLUser&&pending){
+     const target=pending;pending=null;$("accountDialog").close();
+     if(target==="wallet")wallet();
+     else{
+       const x=window.HLCloudRows.find(x=>x.id===target);
+       if(x&&$("detailDialog").open&&activeId===x.id)detail(x);
+     }
+   }
+ }
+ $("accountDialog").addEventListener("close",()=>{if(!window.HLUser)pending=null});
+ return {syncForm,prefill,collect,draw,detail,when,home,ready,manage,wallet};
+})();
+
 const getAll=()=>[...custom,...window.HLCloudRows,...directory];
 const POST_DAY_MS=86400000;
 function postTimestamp(x){const t=Number(x.created);return (kindOf(x)==="public"||kindOf(x)==="local")&&Number.isFinite(t)&&t>0?t:null;}
@@ -559,7 +1041,8 @@ cats.forEach(([name,icon,description])=>{opt($("categorySelect"),name,name);opt(
 function browseCategory(name){$("query").value="";$("categorySelect").value=name;$("kind").value="";$("postAge").value="";$("serviceFilter").value="";$("language").value="";window.__hlLang="";onlySaved=false;render();$("listings").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"})}
 function cities(){const val=$("city").value;$("city").replaceChildren();opt($("city"),"","All locations");[...new Set(getAll().filter(x=>matchState(x,$("state").value)).map(x=>x.city))].sort().forEach(c=>opt($("city"),c,c));$("city").value=[...$("city").options].some(o=>o.value===val)?val:""}
 function toggleSave(id){if(window.HLCloudRows.some(x=>x.id===id)){if(!window.HLCloud?.user){$("accountDialog").showModal();return}window.HLCloud.save(id).catch(e=>alert(e.message));return}saved.has(id)?saved.delete(id):saved.add(id);write("habeshaloop:saved:v1",[...saved]);render()}
-function showDetail(x){activeId=x.id;$("detailTitle").textContent=x.title;$("detailCategory").textContent=serviceLabel(x);$("detailPrice").textContent=x.price||"Price not specified";$("detailLocation").textContent=x.city;const posted=postedDate(x);$("detailPosted").hidden=!posted;$("detailPosted").textContent=posted?"Posted "+posted:"";$("detailDescription").textContent=x.desc;$("cloudActions").replaceChildren();window.HLCloud?.showActions(x).catch(e=>alert(e.message));const info=$("sourceInfo");info.replaceChildren();info.hidden=kindOf(x)!=="directory";if(!info.hidden){if(x.address)info.append(elem("p","",x.address));if(x.phone){const phone=elem("a","",x.phone);phone.href="tel:"+x.phone.replace(/[^0-9+]/g,"");info.append(elem("p","", "Business phone:"),phone)}const link=elem("a","","Official business website ↗");link.href=x.source;link.target="_blank";link.rel="noopener noreferrer";info.append(elem("p","", "Source checked: "+x.checked),link);const dir=elem("a","","📍 Get GPS directions ↗");dir.href="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent((x.address||x.title+" "+x.city));dir.target="_blank";dir.rel="noopener noreferrer";info.append(elem("p",""),dir)}discovery.detail(x);$("detailNotice").textContent=kindOf(x)==="directory"?"Sourced from a public business website. Not an endorsement or independently confirmed availability. Contact the business before visiting or booking.":kindOf(x)==="public"?(x.approved?"Community advertisement. Verify details directly with the advertiser.":"Waiting for moderator approval or currently unpublished."):"Local draft — not published.";$("editListing").hidden=!(kindOf(x)==="local"||(kindOf(x)==="public"&&x.owner&&x.owner===window.HLUser?.id));
+function showDetail(x){activeId=x.id;hlEvents.detail(x);$("detailLocation").hidden=!!x.event;$("detailTitle").textContent=x.title;$("detailCategory").textContent=serviceLabel(x);$("detailPrice").textContent=x.price||"Price not specified";$("detailLocation").textContent=x.city;const posted=postedDate(x);$("detailPosted").hidden=!posted;$("detailPosted").textContent=posted?"Posted "+posted:"";$("detailDescription").textContent=x.desc;$("cloudActions").replaceChildren();window.HLCloud?.showActions(x).catch(e=>alert(e.message));const info=$("sourceInfo");info.replaceChildren();info.hidden=kindOf(x)!=="directory";if(!info.hidden){if(x.address)info.append(elem("p","",x.address));if(x.phone){const phone=elem("a","",x.phone);phone.href="tel:"+x.phone.replace(/[^0-9+]/g,"");info.append(elem("p","", "Business phone:"),phone)}const link=elem("a","","Official business website ↗");link.href=x.source;link.target="_blank";link.rel="noopener noreferrer";info.append(elem("p","", "Source checked: "+x.checked),link);const dir=elem("a","","📍 Get GPS directions ↗");dir.href="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent((x.address||x.title+" "+x.city));dir.target="_blank";dir.rel="noopener noreferrer";info.append(elem("p",""),dir)}discovery.detail(x);$("detailNotice").textContent=kindOf(x)==="directory"?"Sourced from a public business website. Not an endorsement or independently confirmed availability. Contact the business before visiting or booking.":kindOf(x)==="public"?(x.approved?"Community advertisement. Verify details directly with the advertiser.":"Waiting for moderator approval or currently unpublished."):"Local draft — not published.";$("editListing").hidden=!(kindOf(x)==="local"||(kindOf(x)==="public"&&x.owner&&x.owner===window.HLUser?.id));
+if(x.cancelled||(x.event&&kindOf(x)==="public"&&Date.parse(x.event.ends)<=Date.now()))$("editListing").hidden=true;
 $("editListing").onclick=()=>openEditor(x);
 $("deleteListing").hidden=kindOf(x)!=="local";$("detailDialog").showModal()}
 function openBusinessContact(x){
@@ -583,6 +1066,11 @@ function openBusinessContact(x){
  dialog.showModal();
 }
 function card(x){const article=elem("article","listing");const art=elem("div","art");art.dataset.cat=x.category;art.append(elem("span","emoji",emoji(x.category)));if(x.image){const image=elem("img","");image.alt="Listing photograph";image.src=x.image;image.loading="lazy";art.append(image)}const save=elem("button","save",allSaved().has(x.id)?"♥":"♡");save.setAttribute("aria-label",(allSaved().has(x.id)?"Unsave ":"Save ")+x.title);save.setAttribute("aria-pressed",String(allSaved().has(x.id)));save.addEventListener("click",()=>toggleSave(x.id));art.append(save);const details=elem("div","details");details.append(elem("div","tag",serviceLabel(x)),elem("h3","",x.title),elem("div","price",(!x.price||x.price==="Restaurant")?"":x.price),elem("p","","📍 "+x.city));if(kindOf(x)==="directory"&&x.checked)details.append(elem("p","muted","Source checked "+x.checked));details.append(elem("p","listing-kind",kindOf(x)==="directory"?"Directory entry":kindOf(x)==="public"?[x.premium?"Premium promotion":x.featured?"Featured promotion":"Community Ad",x.verified?"Verified business":"",x.approved?"":"Awaiting review / unpublished"].filter(Boolean).join(" • "):"Local listing"));const langs=(String(x.desc||"").match(/(?:^|\n)Languages:\s*([^\n]+)/i)||[])[1];if(langs){const pills=elem("div","language-pills");langs.split(/[,;•]/).map(v=>v.trim()).filter(Boolean).slice(0,8).forEach(v=>pills.append(elem("span","language-pill",v)));details.append(pills)}const posted=postedDate(x);if(posted){const time=elem("time","post-date","Posted "+posted);time.dateTime=new Date(postTimestamp(x)).toISOString();details.append(time)}const view=elem("button","btn ghost","View details");view.addEventListener("click",()=>showDetail(x));const nav=elem("a","btn","📍 Directions");nav.href="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(x.address||x.title+" "+x.city);nav.target="_blank";nav.rel="noopener noreferrer";nav.setAttribute("aria-label","Get GPS directions to "+x.title);const row=elem("div","card-actions");
+if(x.event){
+ details.prepend(elem("div","ev-time",hlEvents.when(x.event)));
+ view.textContent=x.event.mode==="info"||!x.approved?"View event":"View tickets";
+ nav.href="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(x.event.venue+" "+x.city);
+}
 row.append(view,nav);
 if(kindOf(x)==="directory"){
  const contact=elem("button","btn ghost","Contact");
@@ -614,7 +1102,7 @@ function sortPriority(x){
  if(kind==="local")return 0;
  return kind===($("sort").value==="directory"?"directory":"public")?2:1;
 }
-function render(){serviceChoices($("serviceFilter"),$("categorySelect").value,true);const service=$("serviceFilter").value;const query=$("query").value.trim().toLowerCase(),city=$("city").value,cat=$("categorySelect").value,state=$("state").value,kind=$("kind").value,age=$("postAge").value,now=Date.now();let filtered=getAll().filter(x=>(!window.__hlLang||(function(){const keys=(window.__hlLangKeys||{})[window.__hlLang]||[window.__hlLang.toLowerCase()];const hay=(x.title+" "+(x.desc||"")+" "+x.category).toLowerCase();return keys.some(k=>hay.includes(k))})())&&matchesPostAge(x,age,now)&&(!onlySaved||allSaved().has(x.id))&&matchState(x,state)&&(!kind||kindOf(x)===kind)&&(!city||x.city===city)&&(!cat||x.category===cat)&&(!service||x.serviceType===service)&&(function(){const hay=[x.title,x.desc,x.city,x.category,x.serviceType||"",states[stateOf(x)]||"",x.address||""].join(" ").toLowerCase();if(!query)return true;if(query.split(/\s+/).every(w=>hay.includes(w)))return true;const syn={injera:["restaurant","ethiopian","eritrean","food"],buna:["coffee"],coffee:["catering","restaurant"],kitfo:["restaurant","ethiopian"],tibs:["restaurant","ethiopian"],shiro:["restaurant","vegetarian"],wedding:["event","catering"],meskel:["event"],braiding:["salon","personal care"],hair:["salon","personal care"],church:["community"],apartment:["rentals"],room:["rentals"],car:["vehicles"],it:["education","training","computer"],computer:["education","training"],coding:["education","training"],cybersecurity:["education","training"],bootcamp:["education","training"],training:["education"],school:["education"],class:["education"],classes:["education"],tutoring:["education"],amharic:["ethiopian"],tigrinya:["eritrean","tigrinya"],oromo:["oromo","ethiopian"],somali:["somali"],sidamo:["sidama","ethiopian"],wolaytta:["wolaita","ethiopian"],gurage:["gurage","ethiopian"],harari:["harari","ethiopian"],afar:["afar","eritrean"],nanny:["childcare","caregiving"],babysitter:["childcare","caregiving"],babysitting:["childcare"],childcare:["childcare","caregiving"],caregiver:["caregiving","childcare"],live:["childcare","caregiving"]};return (syn[query]||[]).some(t=>hay.includes(t))})());filtered.sort((a,b)=>$("sort").value==="title"?a.title.localeCompare(b.title):$("sort").value==="recent"?b.created-a.created:(Number(!!b.premium)-Number(!!a.premium)||Number(!!b.featured)-Number(!!a.featured)||sortPriority(b)-sortPriority(a)||b.created-a.created));$("listingTitle").textContent=onlySaved?"Saved listings":(service||cat||"Discover listings")+(state?" in "+states[state]:"");$("savedNav").setAttribute("aria-pressed",String(onlySaved));$("savedNav").classList.toggle("saved-active",onlySaved);$("saveCount").textContent=[...allSaved()].filter(id=>getAll().some(x=>x.id===id)).length;const allCategories=$("showMoreCats").getAttribute("aria-expanded")==="true";
+function render(){hlEvents.draw();serviceChoices($("serviceFilter"),$("categorySelect").value,true);const service=$("serviceFilter").value;const query=$("query").value.trim().toLowerCase(),city=$("city").value,cat=$("categorySelect").value,state=$("state").value,kind=$("kind").value,age=$("postAge").value,now=Date.now();let filtered=getAll().filter(x=>(!window.__hlLang||(function(){const keys=(window.__hlLangKeys||{})[window.__hlLang]||[window.__hlLang.toLowerCase()];const hay=(x.title+" "+(x.desc||"")+" "+x.category).toLowerCase();return keys.some(k=>hay.includes(k))})())&&matchesPostAge(x,age,now)&&(!onlySaved||allSaved().has(x.id))&&matchState(x,state)&&(!kind||kindOf(x)===kind)&&(!city||x.city===city)&&(!cat||x.category===cat)&&(!service||x.serviceType===service)&&(function(){const hay=[x.title,x.desc,x.city,x.category,x.serviceType||"",states[stateOf(x)]||"",x.address||""].join(" ").toLowerCase();if(!query)return true;if(query.split(/\s+/).every(w=>hay.includes(w)))return true;const syn={injera:["restaurant","ethiopian","eritrean","food"],buna:["coffee"],coffee:["catering","restaurant"],kitfo:["restaurant","ethiopian"],tibs:["restaurant","ethiopian"],shiro:["restaurant","vegetarian"],wedding:["event","catering"],meskel:["event"],braiding:["salon","personal care"],hair:["salon","personal care"],church:["community"],apartment:["rentals"],room:["rentals"],car:["vehicles"],it:["education","training","computer"],computer:["education","training"],coding:["education","training"],cybersecurity:["education","training"],bootcamp:["education","training"],training:["education"],school:["education"],class:["education"],classes:["education"],tutoring:["education"],amharic:["ethiopian"],tigrinya:["eritrean","tigrinya"],oromo:["oromo","ethiopian"],somali:["somali"],sidamo:["sidama","ethiopian"],wolaytta:["wolaita","ethiopian"],gurage:["gurage","ethiopian"],harari:["harari","ethiopian"],afar:["afar","eritrean"],nanny:["childcare","caregiving"],babysitter:["childcare","caregiving"],babysitting:["childcare"],childcare:["childcare","caregiving"],caregiver:["caregiving","childcare"],live:["childcare","caregiving"]};return (syn[query]||[]).some(t=>hay.includes(t))})());filtered.sort((a,b)=>$("sort").value==="title"?a.title.localeCompare(b.title):$("sort").value==="recent"?b.created-a.created:(Number(!!b.premium)-Number(!!a.premium)||Number(!!b.featured)-Number(!!a.featured)||sortPriority(b)-sortPriority(a)||b.created-a.created));$("listingTitle").textContent=onlySaved?"Saved listings":(service||cat||"Discover listings")+(state?" in "+states[state]:"");$("savedNav").setAttribute("aria-pressed",String(onlySaved));$("savedNav").classList.toggle("saved-active",onlySaved);$("saveCount").textContent=[...allSaved()].filter(id=>getAll().some(x=>x.id===id)).length;const allCategories=$("showMoreCats").getAttribute("aria-expanded")==="true";
 $("showMoreCats").textContent=allCategories?"Show active categories":"All "+cats.length+" categories";
 document.querySelectorAll(".category").forEach(b=>{
  const n=directory.filter(x=>x.category===b.dataset.cat).length+window.HLCloudRows.filter(x=>x.category===b.dataset.cat).length;
@@ -622,8 +1110,8 @@ document.querySelectorAll(".category").forEach(b=>{
  const c=b.querySelector(".cat-count");
  if(c)c.textContent=n?n+" listing"+(n===1?"":"s"):"Be the first to post · $5";
 });
-$("resultCount").textContent=filtered.length+" listing"+(filtered.length===1?"":"s")+(age?" • posted in the "+ageNames[age]:"");document.querySelectorAll(".category").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.cat===cat)));$("results").replaceChildren();if(!filtered.length){const empty=elem("div","empty",age?"No posts match this date range and your other filters. Choose a wider date range or create a listing.":kind==="directory"&&state?"No sourced directory entries yet for these filters. This does not mean there are no businesses in this state.":"No matching listings. Try another search or category.");if(cat&&!onlySaved){empty.append(elem("h3","","Own a business in "+cat+"?"),elem("p","","Write a free draft with HL Assist. Pay $5 for 30 days once approved."))}const add=elem("button","btn",cat?"List your business · $5":"Post a listing · $5");add.onclick=()=>{if(state)$("postState").value=state;if(cat)$("postCat").value=cat;$("postTitle").textContent=cat?"Post in "+cat+" · $5":"Post a listing";configurePostMode();syncPostService();if(service)$("postService").value=service;$("postDialog").showModal()};const clear=elem("button","btn ghost","Clear filters");clear.onclick=reset;empty.append(elem("div",""),clear,add);
-if(cat&&!onlySaved){const invite=elem("button","btn ghost","Invite a business");invite.type="button";invite.onclick=()=>discovery.invite(cat,state);empty.append(invite)}$("results").append(empty)}else filtered.forEach(x=>$("results").append(card(x)))}
+$("resultCount").textContent=filtered.length+" listing"+(filtered.length===1?"":"s")+(age?" • posted in the "+ageNames[age]:"");document.querySelectorAll(".category").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.cat===cat)));$("results").replaceChildren();if(!filtered.length){const empty=elem("div","empty",age?"No posts match this date range and your other filters. Choose a wider date range or create a listing.":kind==="directory"&&state?"No sourced directory entries yet for these filters. This does not mean there are no businesses in this state.":"No matching listings. Try another search or category.");if(cat&&!onlySaved){empty.append(elem("h3","",cat==="Events"?"Planning an event?":"Own a business in "+cat+"?"),elem("p","","Write a free draft with HL Assist. Pay $5 for 30 days once approved."))}const add=elem("button","btn",cat==="Events"?"Post your event · $5":cat?"List your business · $5":"Post a listing · $5");add.onclick=()=>{if(state)$("postState").value=state;if(cat)$("postCat").value=cat;$("postTitle").textContent=cat?"Post in "+cat+" · $5":"Post a listing";configurePostMode();syncPostService();if(service)$("postService").value=service;$("postDialog").showModal()};const clear=elem("button","btn ghost","Clear filters");clear.onclick=reset;empty.append(elem("div",""),clear,add);
+if(cat&&!onlySaved){const invite=elem("button","btn ghost",cat==="Events"?"Invite an organizer":"Invite a business");invite.type="button";invite.onclick=()=>discovery.invite(cat,state);empty.append(invite)}$("results").append(empty)}else filtered.forEach(x=>$("results").append(card(x)))}
 function reset(){ $("stateSearch").value="";$("serviceFilter").value="";$("language").value="";window.__hlLang="";$("query").value="";$("state").value="";cities();$("city").value="";$("categorySelect").value="";$("kind").value="";$("postAge").value="";onlySaved=false;render() }
 $("searchForm").addEventListener("submit",e=>{e.preventDefault();render();$("listings").scrollIntoView({behavior:"smooth"})});["query","city","categorySelect","serviceFilter","sort","kind","postAge"].forEach(id=>$(id).addEventListener(id==="query"?"input":"change",render));$("state").addEventListener("change",()=>{cities();render()});document.querySelectorAll("[data-directory]").forEach(b=>b.onclick=()=>{$("query").value="";$("city").value="";$("categorySelect").value=b.dataset.directory;$("kind").value="directory";$("postAge").value="";onlySaved=false;render();$("listings").scrollIntoView({behavior:"smooth"})});$("professionalNav").onclick=()=>{reset();$("categorySelect").value="Professional Services";render();$("listings").scrollIntoView({behavior:"smooth"})};$("all").onclick=reset;$("savedNav").onclick=()=>{onlySaved=!onlySaved;$("query").value="";$("state").value="";cities();$("city").value="";$("categorySelect").value="";$("kind").value="";render();$("listings").scrollIntoView({behavior:"smooth"})};
 $("careFields").oninput=()=>{$("careFields").dataset.modified="yes"};
@@ -641,6 +1129,7 @@ function openEditor(x){
  $("postState").value=x.state;
  $("location").value=x.city.replace(/,\s*[A-Z]{2}$/,"");
  $("price").value=x.price||"";
+ hlEvents.prefill(x);
  $("postState").dispatchEvent(new Event("change"));
  syncPostService();
  let lines=x.desc.split("\n");
@@ -675,7 +1164,8 @@ function configurePostMode(){const select=$("publishMode"),publicOption=select.q
  $("publishButton").textContent=editing?.owner?"Submit changes for review":select.value==="public"?"Submit for review":"Save free draft";
  $("guestPostPrompt").hidden=signedIn;
 } $("publishMode").onchange=configurePostMode;["postNav","postBottom"].forEach(id=>$(id).onclick=()=>{configurePostMode();syncPostService();$("postDialog").showModal()});document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>$(b.dataset.close).close());
-$("postForm").onsubmit=async e=>{e.preventDefault();const value=id=>$(id).value.trim();if(!value("title")||!value("location")||!value("description")||!states[value("postState")])return;const data={id:"u"+Date.now()+"-"+Math.random().toString(36).slice(2,8),title:value("title"),category:value("postCat"),serviceType:value("postService")||null,state:value("postState"),city:value("location").replace(/,\s*[A-Z]{2}\s*$/,"")+", "+value("postState"),kind:"local",price:value("price"),desc:value("description")+(value("postCat")==="Childcare & Caregiving"&&(!editing||$("careFields").dataset.modified==="yes")?"\n"+$("careType").value+($("careLive").value?"\n"+$("careLive").value:"")+($("careRate").value.trim()?"\nRate: "+$("careRate").value.trim():"")+($("careExp").value?"\nExperience: "+$("careExp").value:"")+($("careKids").value.trim()?"\nChildren/needs: "+$("careKids").value.trim():"")+($("careSchedule").value.trim()?"\nSchedule: "+$("careSchedule").value.trim():"")+($("careCpr").checked?"\n✓ CPR / First Aid certified":"")+($("careBg").checked?"\n✓ Background check OK":"")+($("careDrive").checked?"\n✓ Can drive":""):"")+($("postLanguages").value.trim()?"\nLanguages: "+$("postLanguages").value.trim():"")+(value("postCat")==="Businesses"&&$("bizPhone").value.trim()?"\nPhone: "+$("bizPhone").value.trim():"")+(value("postCat")==="Businesses"&&$("bizWebsite").value.trim()?"\nWebsite: "+$("bizWebsite").value.trim():"")+lessonInfo().map(t=>"\n"+t).join(""),created:Date.now()};if(data.desc.length>1000)return alert("Description and extra details must fit within 1,000 characters. Please shorten by "+(data.desc.length-1000)+".");
+$("postForm").onsubmit=async e=>{e.preventDefault();const value=id=>$(id).value.trim();if(!value("title")||!value("location")||!value("description")||!states[value("postState")])return;const data={id:"u"+Date.now()+"-"+Math.random().toString(36).slice(2,8),title:value("title"),category:value("postCat"),serviceType:value("postService")||null,state:value("postState"),city:value("location").replace(/,\s*[A-Z]{2}\s*$/,"")+", "+value("postState"),kind:"local",price:value("price"),desc:value("description")+(value("postCat")==="Childcare & Caregiving"&&(!editing||$("careFields").dataset.modified==="yes")?"\n"+$("careType").value+($("careLive").value?"\n"+$("careLive").value:"")+($("careRate").value.trim()?"\nRate: "+$("careRate").value.trim():"")+($("careExp").value?"\nExperience: "+$("careExp").value:"")+($("careKids").value.trim()?"\nChildren/needs: "+$("careKids").value.trim():"")+($("careSchedule").value.trim()?"\nSchedule: "+$("careSchedule").value.trim():"")+($("careCpr").checked?"\n✓ CPR / First Aid certified":"")+($("careBg").checked?"\n✓ Background check OK":"")+($("careDrive").checked?"\n✓ Can drive":""):"")+($("postLanguages").value.trim()?"\nLanguages: "+$("postLanguages").value.trim():"")+(value("postCat")==="Businesses"&&$("bizPhone").value.trim()?"\nPhone: "+$("bizPhone").value.trim():"")+(value("postCat")==="Businesses"&&$("bizWebsite").value.trim()?"\nWebsite: "+$("bizWebsite").value.trim():"")+lessonInfo().map(t=>"\n"+t).join(""),created:Date.now()};if(data.category==="Events"){try{hlEvents.collect(data)}catch(error){return alert(error.message)}}
+if(data.desc.length>1000)return alert("Description and extra details must fit within 1,000 characters. Please shorten by "+(data.desc.length-1000)+".");
 if(editing&&kindOf(editing)==="public"){
  if(editing.owner!==window.HLUser?.id)return alert("Sign in as the listing owner.");
  if(!confirm("Submit changes? Your listing will be hidden until a moderator approves it again."))return;
@@ -685,9 +1175,9 @@ if(editing&&kindOf(editing)==="public"){
  finally{$("publishButton").disabled=false}
  }else if($("publishMode").value==="public"){if(!window.HLCloud?.user){$("publishMode").value="local";configurePostMode();alert("Sign in before publishing a public ad, or submit this listing as a local draft.");return}$("publishButton").disabled=true;try{await window.HLCloud.publish(data,$("listingImage").files[0]);alert("Submitted for review. Once approved, go to My account → My listings to pay $5 and publish for 30 days.")}catch(e){alert(e.message);return}finally{$("publishButton").disabled=false}}else{const next=editing?custom.map(x=>x.id===editing.id?{...data,id:x.id,created:x.created}:x):[data,...custom];
  if(!write("habeshaloop:listings:v1",next))return;
- custom=next}e.target.reset();syncPostService();$("postDialog").close();cities();reset();$("listings").scrollIntoView({behavior:"smooth"})};
+ custom=next}hlEvents.home();e.target.reset();syncPostService();$("postDialog").close();cities();reset();$("listings").scrollIntoView({behavior:"smooth"})};
 $("deleteListing").onclick=()=>{if(!activeId||!activeId.startsWith("u")||!confirm("Remove this listing from this device?"))return;custom=custom.filter(x=>x.id!==activeId);saved.delete(activeId);write("habeshaloop:listings:v1",custom);write("habeshaloop:saved:v1",[...saved]);$("detailDialog").close();cities();render()};$("year").textContent=new Date().getFullYear();cities();render();window.addEventListener("DOMContentLoaded",()=>{discovery.receive();window.dispatchEvent(new Event("hl-discovery-ready"))},{once:true});
-</script><script src="cloud-config.js?v=listing30"></script><script src="cloud.js?v=discover1"></script><dialog id="privacyDialog" aria-labelledby="privacyTitle"><p>Using AI sends listing details and notes to an external provider. Omit private information. HabeshaLoop records usage metrics without storing AI prompts or responses.</p><div class="dialog-head"><h2 id="privacyTitle">Privacy &amp; data</h2><button class="close" type="button" data-close="privacyDialog" aria-label="Close">×</button></div><p>HabeshaLoop stores account email, profile information, ads, images, reports, saved ads and conversations for marketplace features. Approved public ads and their images can be seen by visitors. Messages are visible to their participants. Moderators can review submitted ads and reports.</p><p>Drafts and directory bookmarks are kept on this device. Use the button below to remove them, or use My account to delete your cloud account and its associated data. Stripe processes payments. HabeshaLoop keeps payment references, amounts, status and placement dates for billing and refunds. Payment records may remain after account deletion. Card numbers stay with Stripe.</p><button id="clearLocal" type="button" class="btn ghost">Clear local drafts and bookmarks</button></dialog><script>document.getElementById("privacyNav").onclick=()=>document.getElementById("privacyDialog").showModal();document.querySelector("#privacyDialog [data-close]").onclick=()=>document.getElementById("privacyDialog").close();document.getElementById("clearLocal").onclick=()=>{if(!confirm("Remove all local drafts and local bookmarks from this device?"))return;custom=[];saved.clear();write("habeshaloop:listings:v1",custom);write("habeshaloop:saved:v1",[]);cities();reset();document.getElementById("privacyDialog").close();};</script>
+</script><script src="cloud-config.js?v=listing30"></script><script src="cloud.js?v=events1"></script><dialog id="privacyDialog" aria-labelledby="privacyTitle"><p>For free event tickets, HabeshaLoop stores your account ID, event details, private admission code and reservation, cancellation and check-in records. Organizers see counts and can validate codes. External sellers handle your paid ticket data.</p><p>Using AI sends listing details and notes to an external provider. Omit private information. HabeshaLoop records usage metrics without storing AI prompts or responses.</p><div class="dialog-head"><h2 id="privacyTitle">Privacy &amp; data</h2><button class="close" type="button" data-close="privacyDialog" aria-label="Close">×</button></div><p>HabeshaLoop stores account email, profile information, ads, images, reports, saved ads and conversations for marketplace features. Approved public ads and their images can be seen by visitors. Messages are visible to their participants. Moderators can review submitted ads and reports.</p><p>Drafts and directory bookmarks are kept on this device. Use the button below to remove them, or use My account to delete your cloud account and its associated data. Stripe processes payments. HabeshaLoop keeps payment references, amounts, status and placement dates for billing and refunds. Payment records may remain after account deletion. Card numbers stay with Stripe.</p><button id="clearLocal" type="button" class="btn ghost">Clear local drafts and bookmarks</button></dialog><script>document.getElementById("privacyNav").onclick=()=>document.getElementById("privacyDialog").showModal();document.querySelector("#privacyDialog [data-close]").onclick=()=>document.getElementById("privacyDialog").close();document.getElementById("clearLocal").onclick=()=>{if(!confirm("Remove all local drafts and local bookmarks from this device?"))return;custom=[];saved.clear();write("habeshaloop:listings:v1",custom);write("habeshaloop:saved:v1",[]);cities();reset();document.getElementById("privacyDialog").close();};</script>
 <dialog id="aboutDialog" aria-labelledby="aboutTitle"><div class="dialog-head"><h2 id="aboutTitle">About HabeshaLoop</h2><button class="close" type="button" data-close="aboutDialog" aria-label="Close">×</button></div>
 <p>HabeshaLoop is a community marketplace for Ethiopian and Eritrean people across the United States — restaurants, caterers, event organizers, jobs, rentals, and everyday services, in one trusted place.</p>
 <p>Directory listings are sourced from businesses' own public websites and labeled with the date they were checked. Community advertisements are posted by members and reviewed before they appear.</p>
@@ -704,6 +1194,9 @@ $("deleteListing").onclick=()=>{if(!activeId||!activeId.startsWith("u")||!confir
 <div class="dialog-head"><h2 id="priceTitle">Listing prices</h2><button class="close" type="button" data-close="pricingDialog" aria-label="Close">×</button></div>
 <h3>Standard · $5 for 30 days</h3>
 <p>Write and save drafts for free. Sign in to use free HL Assist and submit your listing for review. After approval, open My account → My listings and pay once through Stripe. Your 30 days begin when we verify payment.</p>
+<h3>Event ads and admission</h3>
+<p>Event ads cost $5 for 30 days after approval and payment. Placement ends earlier if the event ends or you cancel it. Existing free tickets stay valid after ad expiry. Renew the ad manually if the event is still ahead.</p>
+<p>Free tickets are issued by HabeshaLoop, one per signed-in account. Organizers sell paid tickets through their own websites and handle charges, admission and refunds.</p>
 <h3>Optional promotions</h3>
 <p><strong>Featured · $4.99 for 7 days</strong><br><strong>Premium · $9.99 for 30 days</strong></p>
 <p>Promotions give a published listing higher placement. They run only while the listing is visible and do not extend its expiration date.</p>
