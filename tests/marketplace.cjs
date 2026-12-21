@@ -19,15 +19,23 @@ export function createClient(){
  }
  const db={auth:{onAuthStateChange(){},getSession:async()=>({data:{session:window.guest?null:{user:who}}})},
   from(table){
-   let result=table==="hl_listings"?rows:[];
+   let result=table==="hl_listings"?rows:table==="hl_conversations"?[
+     {listing_id:"Current",seller_id:who.id,hl_messages:[{id:"one",sender_id:"buyer"},{id:"two",sender_id:"buyer"}]},
+     {listing_id:"Current",seller_id:who.id,hl_messages:[{id:"three",sender_id:who.id}]},
+     {listing_id:"Current",seller_id:who.id,hl_messages:[]},
+     {listing_id:"Current",seller_id:"other",hl_messages:[{id:"four",sender_id:"buyer"}]}
+   ]:[];
    const api={select(){return api},order(){return api},gt(){return api},eq(key,value){result=result.filter(x=>x[key]===value);return api},limit(){return api},
-    maybeSingle(){return Promise.resolve({data:result[0]||null})},then(yes){setTimeout(()=>yes({data:result}),60)},
+    neq(key,value){if(key==="hl_messages.sender_id")result=result.map(r=>({...r,hl_messages:r.hl_messages.filter(m=>m.sender_id!==value)}));return api},
+    maybeSingle(){return Promise.resolve({data:result[0]||null})},then(yes){setTimeout(()=>yes({data:result,count:result.length}),60)},
     insert(data){window.sent=data;return Promise.resolve({data:null})}};
    return api;
   },
   rpc:async name=>({data:name==="hl_my_listing_history"?[
    {listing_id:"Current",status:"paid",package:"standard",amount_cents:500,created_at:date(-1),expires_at:date(29),livemode:true},
-   {listing_id:"Held",status:"partial_refund_review",package:"standard",amount_cents:500,created_at:date(-2),livemode:true}
+   {listing_id:"Held",status:"partial_refund_review",package:"standard",amount_cents:500,created_at:date(-2),livemode:true},
+   {listing_id:"Removed",status:"disputed",package:"standard",amount_cents:500,created_at:date(-4),livemode:false},
+   {listing_id:"Removed",status:"refunded",package:"standard",amount_cents:500,created_at:date(-4),livemode:true}
   ]:[]}),
   functions:{invoke:async (name,{body})=>{
     if(name==="hl-ai")return {data:{available:true}};
@@ -88,6 +96,8 @@ export function createClient(){
    assert.deepEqual(await page.evaluate(()=>window.HLCloudRows.map(r=>r.title)),["Legacy","Current"]);
    await click("#accountNav");await named("My listings").click();
    await billing("Eligible").waitFor({state:"visible"});await fits("#accountDialog");
+   await billing("Current").getByText("1 buyer conversation",{exact:true}).waitFor({state:"visible"});
+   assert.match(await billing("Legacy").innerText(),/Buyer conversations · 0/);
    assert.equal(await billing("Legacy").getByText(/no fee due/).count(),1);
    assert.equal(await named("Pay $5 and publish",billing("Eligible")).count(),1);
    assert.equal(await named("Renew for $5",billing("Ended")).count(),1);
@@ -183,6 +193,8 @@ export function createClient(){
    await page.goto("https://fixture.local/?checkout=return");
    await page.getByRole("heading",{name:"Payment history"}).waitFor({state:"visible"});
    assert.match(await el("#hlBilling").innerText(),/Partial refund under review/);
+   assert.match(await el("#hlBilling").innerText(),/Refunded/);
+   assert.doesNotMatch(await el("#hlBilling").innerText(),/Sandbox|Dispute under review/);
    assert.deepEqual(await page.evaluate(()=>window.attempts),[]);
    assert.deepEqual(errors,[]);
    console.log("PASS",width,"px · guest and owner UI, free drafts, review, billing, renewal, privacy, redirects and HL Assist");

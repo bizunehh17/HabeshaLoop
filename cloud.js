@@ -54,7 +54,7 @@
      approved:visibleAd(r),verified:!!r.hl_reviews?.verified,premium:!!promoted("premium"),featured:!!promoted("featured"),
      image:await imageUrl(r.image_path),until:r.visible_until};
  }
- let expiryTimer;
+ let expiryTimer,publicReady=false;
  // A shared ad may live outside the first results page. Enforce the same
  // approval, live date, and sandbox checks even for a signed-in owner.
  const sharedTarget=async (items,promos,seq)=>{
@@ -68,7 +68,7 @@
    if(seq===generation&&discovery.pending===id)discovery.finishListing(item);
  };
  window.addEventListener("hl-discovery-ready",()=>{
-   if(discovery.pending&&window.HLCloudRows.length)sharedTarget(window.HLCloudRows,[],generation).catch(()=>{});
+   if(discovery.pending&&publicReady)sharedTarget(window.HLCloudRows,[],generation).catch(()=>{});
  },{once:true});
  async function sync(){
    const seq=++generation;
@@ -79,6 +79,7 @@
    const listings=await Promise.all(rows.filter(visibleAd).map(r=>cloudRow(r,promos)));
    if(seq!==generation)return;
    window.HLCloudRows=listings;window.HLCloudSaved=new Set(savedRows.map(x=>x.listing_id));cities();render();
+   publicReady=true;
    if(discovery.pending)sharedTarget(listings,promos,seq).catch(()=>{});
    clearTimeout(expiryTimer);
    const next=Math.min(...listings.map(x=>Date.parse(x.until)).concat(promos.map(p=>Date.parse(p.expires_at))).filter(Number.isFinite));
@@ -188,6 +189,24 @@
    }
    if(!enabled)add(box,"p","Checkout is temporarily unavailable. Your listing is saved.","notice");
  }
+ // A conversation counts only once, and only after a buyer sends a message.
+ // Fetch no message content and keep this optional read outside the payment path.
+ async function showInquiries(who,seq,labels){
+   if(!labels.size)return;
+   const {data,error,count}=await db.from("hl_conversations")
+     .select("listing_id,hl_messages!inner(id)",{count:"exact"})
+     .eq("seller_id",who).neq("hl_messages.sender_id",who)
+     .limit(1,{referencedTable:"hl_messages"});
+   if(error||seq!==managementSeq||who!==user?.id||!data||data.length!==count)return;
+   const totals=new Map();
+   for(const {listing_id,hl_messages} of data)if(hl_messages?.length)
+     totals.set(listing_id,(totals.get(listing_id)||0)+1);
+   for(const [id,label] of labels){
+     const n=totals.get(id)||0;
+     label.textContent=n===1?"1 buyer conversation":"Buyer conversations · "+n;
+     label.hidden=false;
+   }
+ }
  async function manage(view){
    const who=signed().id,seq=++managementSeq;
    for(const b of tabs.children)b.setAttribute("aria-pressed",String(b.dataset.view===view));
@@ -199,7 +218,9 @@
    if(seq!==managementSeq||user?.id!==who)return;
    clear(managementBody);
    if(ads.error||fees.error||extras.error){add(managementBody,"p","Could not load payments. Refresh before trying checkout again.","notice");button(managementBody,"Refresh",()=>manage(view));return}
-   const rows=ads.data,history=[...fees.data,...extras.data].sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));
+   const rows=ads.data,activeTests=new Set(rows.filter(r=>r.sandbox_only).map(r=>r.id));
+   const history=[...fees.data,...extras.data].filter(p=>p.livemode||activeTests.has(p.listing_id))
+     .sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));
    add(managementBody,"h3",({listings:"My listings",drafts:"Drafts and pending",payments:"Payment history",promotions:"Manage promotions"})[view]);
    if(view==="payments"){
      if(!history.length)add(managementBody,"p","No payments yet.","muted");
@@ -223,9 +244,14 @@
        }
      }
      if(!list.length&&!(view==="drafts"&&custom.length))add(managementBody,"p",view==="promotions"?"Publish a listing to add a promotion.":"No listings in this section.","muted");
+     const labels=new Map();
      for(const r of list){
        const box=add(managementBody,"section","","payment-box");
        add(box,"h4",r.title);add(box,"p",r.city+", "+r.state+" · "+r.category,"muted");
+       if(view==="listings"&&visibleAd(r)){
+         const label=add(box,"p","","billing-note");
+         label.hidden=true;labels.set(r.id,label);
+       }
        renderBilling(box,r,history,availability.enabled===true);
        if(visibleAd(r))button(box,"Share listing",()=>{
          if(visibleAd(r))discovery.shareListing({id:r.id,title:r.title,city:r.city+", "+r.state,kind:"public",approved:true,until:r.visible_until});
@@ -236,6 +262,7 @@
          q("accountDialog").close();showDetail(x);
        });
      }
+     showInquiries(who,seq,labels).catch(()=>{});
    }
    button(managementBody,"Refresh",async()=>{await sync();await manage(view)});
  }
