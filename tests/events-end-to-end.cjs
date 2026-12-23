@@ -120,7 +120,7 @@ function createClient(){
        if(result.error)throw Error(result.error.message);
        return {data:result.data.filter(x=>filters.every(([k,v])=>x[k]===v))};
      };
-     const q={select(){return q},order(){return q},gt(){return q},limit(){return q},neq(){return q},
+     const q={abortSignal(signal){if(!signal||signal.aborted)throw Error("Missing request deadline");return q},select(){return q},order(){return q},gt(){return q},limit(){return q},neq(){return q},
        eq(k,v){filters.push([k,v]);return q},
        insert(data){
          if(table==="hl_reviews"){values=data;isInsert=true;return q}

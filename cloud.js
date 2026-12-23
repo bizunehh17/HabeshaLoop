@@ -100,7 +100,7 @@
      cities();render();sync().catch(()=>{});
    },Math.min(2147483000,Math.max(20,next-Date.now()+25)));
  }
- async function refreshSession(){const res=await db.auth.getSession();if(res.error)throw res.error;const nextUser=res.data.session?.user||null;if(user?.id!==nextUser?.id){++generation;window.dispatchEvent(new Event("hl-user-change"));window.HLCloudRows=[];window.HLCloudSaved=new Set();activeConversation=null;q("messages").replaceChildren();q("threads").replaceChildren();q("messageForm").hidden=true;cities();render();}if(user?.id!==nextUser?.id)admin=false;user=nextUser;window.HLUser=user; q("authGuest").hidden=!!user;q("authForm").hidden=!!user;q("signupNav").hidden=!!user;q("googleSignIn").hidden=!!user||!googleReady;q("googleSignIn").disabled=!googleReady;q("googleSignIn").textContent=googleReady?"Continue with Google":"Google login (setup pending)";q("accountPanel").hidden=!user;q("inboxNav").hidden=!user;q("accountNav").textContent=user?"My account":"Sign in";q("accountEmail").textContent=user?.email||"";if(user){q("authTitle").textContent="My HabeshaLoop account";confirmationPending=false;}else if(q("authTitle").textContent==="My HabeshaLoop account"){updateAuthMode("signin");}q("cloudStatus").textContent=user?"Signed in.": "Browse public ads or sign in to post.";if(user){admin=!!unwrap(await db.from("hl_admins").select("user_id").eq("user_id",user.id).maybeSingle());await profile()}q("adminNav").hidden=!admin;await sync();
+ async function refreshSession(){const res=await db.auth.getSession();if(res.error)throw res.error;const nextUser=res.data.session?.user||null;if(user?.id!==nextUser?.id){++generation;window.dispatchEvent(new Event("hl-user-change"));window.HLCloudRows=[];window.HLCloudSaved=new Set();activeConversation=null;q("messages").replaceChildren();q("threads").replaceChildren();q("messageForm").hidden=true;cities();render();}if(user?.id!==nextUser?.id)admin=false;user=nextUser;window.HLUser=user; q("authGuest").hidden=!!user;q("authForm").hidden=!!user;q("signupNav").hidden=!!user;q("googleSignIn").hidden=!!user||!googleReady;q("googleSignIn").disabled=!googleReady;q("googleSignIn").textContent=googleReady?"Continue with Google":"Google login (setup pending)";q("accountPanel").hidden=!user;q("inboxNav").hidden=!user;q("accountNav").textContent=user?"My account":"Sign in";q("accountEmail").textContent=user?.email||"";if(user){q("authTitle").textContent="My HabeshaLoop account";confirmationPending=false;}else if(q("authTitle").textContent==="My HabeshaLoop account"){updateAuthMode("signin");}q("cloudStatus").textContent=user?"Signed in.": "Browse public ads or sign in to post.";if(user){admin=!!unwrap(await db.from("hl_admins").select("user_id").eq("user_id",user.id).maybeSingle());await profile()}q("adminNav").hidden=!admin;if(!admin&&q("adminDialog").open){q("adminDialog").close();resetModeration()}await sync();
  if(user&&pendingListing){
    const listing=window.HLCloudRows.find(x=>x.id===pendingListing);
    pendingListing=null;
@@ -491,6 +491,12 @@
    expired:"Approved · Expired",rejected:"Rejected · Not public",closed:"Event closed"};
  let modVersion=0,modCards=[],modLoading=false;
  const reviewing=new Set();
+ // A lost response is ambiguous. Bound the wait, then check the saved state
+ // instead of sending the action a second time.
+ function timedReview(query){
+   return typeof query.abortSignal==="function"&&typeof globalThis.AbortSignal?.timeout==="function"
+     ?query.abortSignal(AbortSignal.timeout(12000)):query;
+ }
  function phase(r){
    if(eventClosed(r))return "closed";
    const state=reviewStatus(r);
@@ -543,7 +549,7 @@
      o.textContent=o.dataset.label+" ("+(counts[o.value]||0)+")";
    }
    const n=counts.pending||0;
-   q("moderationSummary").textContent=(n?n+" awaiting review":"No listings awaiting review")+
+   q("moderationSummary").textContent=(modCards.length===200?"Latest 200 listings · ":"")+(n?n+" awaiting review":"No listings awaiting review")+
      " · "+(counts.public||0)+" published · "+(counts.payment||0)+" awaiting payment";
    q("modEmpty")?.remove();
    if(!counts[modFilter.value])add(modList,"p",counts.all?"No listings match this filter.":"No listings to review.","muted").id="modEmpty";
@@ -557,6 +563,7 @@
    const {row:r,box,requests,reports}=item;
    clear(box);
    const state=phase(r),heading=add(box,"div","","mod-heading");
+   item.active=hasTerm(r);
    add(heading,"h3",r.title);
    const badge=add(heading,"span",modLabels[state],"mod-badge");
    badge.dataset.state=state;
@@ -619,7 +626,7 @@
    }
  }
  async function latestReview(id){
-   const row=unwrap(await db.from("hl_listings").select(modSelect).eq("id",id).maybeSingle());
+   const row=unwrap(await timedReview(db.from("hl_listings").select(modSelect).eq("id",id)).maybeSingle());
    if(!row||row.sandbox_only)throw Error("Unavailable listing");
    return row;
  }
@@ -636,7 +643,7 @@
    try{
      const before=await latestReview(r.id);
      if(!current())return;
-     if(!sameSnapshot(r,before)||eventClosed(before)){
+     if(!sameSnapshot(r,before)||item.active!==hasTerm(before)||eventClosed(before)){
        latest=before;level="warning";message="This listing changed. Review the latest details before deciding.";
      }else{
        const decision={status,verified,...(r.event_revision?{event_revision:r.event_revision}:{})};
@@ -647,7 +654,7 @@
          .eq("listing_id",r.id).eq("reviewed_at",prior.reviewed_at).eq("status",prior.status).eq("verified",prior.verified):
          reviews.insert({listing_id:r.id,...decision});
        attempted=true;
-       const saved=unwrap(await query.select("listing_id,status,verified,reviewed_at,event_revision").maybeSingle());
+       const saved=unwrap(await timedReview(query.select("listing_id,status,verified,reviewed_at,event_revision")).maybeSingle());
        if(!current())return;
        latest=await latestReview(r.id);
        if(!saved||saved.listing_id!==r.id||saved.status!==status||saved.verified!==verified||
@@ -681,7 +688,7 @@
        const target=item.box.hidden?modNotice:item.note;
        feedback(target,(item.box.hidden?r.title+" · ":"")+message,level);
        if(!latest)modButton(item.actions,"Reload listings",loadModeration);
-       if(item.box.hidden||document.activeElement===document.body||item.box.contains(document.activeElement))target.focus();
+       if(item.box.hidden||document.activeElement===document.body||document.activeElement===modPanel||item.box.contains(document.activeElement))target.focus();
      }else if(modPanel.open&&user?.id===actor&&admin&&!reviewing.size){
        loadModeration();
      }
@@ -698,9 +705,9 @@
    feedback(modNotice,"Loading listings…");
    try{
      const [ads,checks,flags]=await Promise.all([
-       db.from("hl_listings").select(modSelect).eq("sandbox_only",false).order("created_at",{ascending:false}).limit(200),
-       db.from("hl_verification_requests").select("*").limit(200),
-       db.from("hl_reports").select("*").limit(200)
+       timedReview(db.from("hl_listings").select(modSelect).eq("sandbox_only",false).order("created_at",{ascending:false}).limit(200)),
+       timedReview(db.from("hl_verification_requests").select("*").limit(200)),
+       timedReview(db.from("hl_reports").select("*").limit(200))
      ]);
      if(!modCurrent(version,actor))return;
      const rows=unwrap(ads).filter(r=>!r.sandbox_only),requests=unwrap(checks),reports=unwrap(flags);

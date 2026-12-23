@@ -20,10 +20,11 @@ const db="qagxvvxcbezyekmsvnep.supabase.co";
      let deployed=false;
      for(let retry=0;retry<12&&!deployed;retry++){
        const response=await page.goto(site,{waitUntil:"domcontentloaded",timeout:30000});
-       if(response.ok()&&await page.locator("#eventsNav").isVisible())deployed=true;
+       if(response.ok()&&await page.locator("#eventsNav").isVisible()&&
+          await page.locator("#moderationFilter").count()===1)deployed=true;
        else await page.waitForTimeout(8000);
      }
-     assert(deployed,"No event link on the homepage after waiting for deployment.");
+     assert(deployed,"The updated marketplace has not arrived yet.");
      const status=page.waitForResponse(r=>{
        const u=new URL(r.url());
        return u.hostname===db&&r.request().method()==="GET"&&u.pathname==="/rest/v1/hl_listings"&&u.searchParams.get("category")==="eq.Events";
@@ -32,6 +33,12 @@ const db="qagxvvxcbezyekmsvnep.supabase.co";
      assert.equal((await status).status(),200,"Public event query");
      await page.locator("#eventCount").filter({hasText:/^\d+ events?$/}).waitFor({state:"visible"});
      assert(await page.locator("#eventsPage").isVisible());
+     assert.equal(await page.locator("#moderationFilter option").count(),7);
+     assert(await page.locator("#adminNav").isHidden());
+     assert(await page.locator("#adminDialog").isHidden());
+     assert.equal(await page.locator("#moderationList").innerText(),"");
+     assert(await page.evaluate(()=>typeof document.getElementById("moderationRefresh").onclick==="function"));
+     console.log("PASS live",width,"px, moderation update loaded and private for guests");
      assert(await page.locator("#home").isHidden());
      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
      await page.locator("#myTickets").click();
