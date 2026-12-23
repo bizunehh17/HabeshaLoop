@@ -1,7 +1,7 @@
 name: Listing and billing regression tests
 on:
   push:
-    branches: [main, billing/standard-30-days, growth/share-local-guides, feature/events-ticketing]
+    branches: [main, billing/standard-30-days, growth/share-local-guides, feature/events-ticketing, fix/moderation-feedback]
   workflow_dispatch:
 permissions:
   contents: read

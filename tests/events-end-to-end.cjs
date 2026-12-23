@@ -34,13 +34,47 @@ const queryRows="select coalesce(jsonb_agg(to_jsonb(l)||jsonb_build_object('hl_r
 const submit="insert into hl_listings(title,category,state,city,price,description,event_info) "+
  "select v->>'title',v->>'category',v->>'state',v->>'city',v->>'price',v->>'description',v->'event_info' from (select :'data'::jsonb v) incoming;";
 const rpc="select public.hl_event_action(v->>'p_action', (v->>'p_listing')::uuid, v->'p_value') from (select :'data'::jsonb v) incoming;";
+// Use the same temporary cluster and the production decision fields. The moderator
+// and owner use separate browser contexts. No live tokens or real users are involved.
+const moderator="10000000-0000-4000-8000-000000000005";
+const legacyID="20000000-0000-4000-8000-000000000003";
+db("alter table hl_reviews add column reviewed_at timestamptz not null default now();\n"+
+   "create table hl_admins(user_id uuid primary key); insert into hl_admins values ((:'data'::jsonb->>'uid')::uuid);\n"+
+   "grant select on hl_admins to authenticated; alter table hl_reviews enable row level security;\n"+
+   "create policy read_reviews on hl_reviews for select to authenticated using(true);\n"+
+   "create policy admin_read on hl_listings for select to authenticated using(exists(select from hl_admins where user_id=auth.uid()));\n"+
+   "create policy write_reviews on hl_reviews for insert to authenticated with check(exists(select from hl_admins where user_id=auth.uid()));\n"+
+   "create policy update_reviews on hl_reviews for update to authenticated using(exists(select from hl_admins where user_id=auth.uid()));\n"+
+   "grant insert(listing_id,status,verified), update(status,verified,reviewed_at) on hl_reviews to authenticated;\n"+
+   "insert into hl_listings(id,owner_id,title,category,city,state,price,description,legacy_listing) values "+
+   "((:'data'::jsonb->>'legacy')::uuid,(:'data'::jsonb->>'owner')::uuid,'Existing public ad','Community','Frederick','MD','','Existing ad',true);\n"+
+   "insert into hl_reviews(listing_id,status,verified) values ((:'data'::jsonb->>'legacy')::uuid,'approved',true);",
+   "",{uid:moderator,legacy:legacyID,owner});
+const modRows=queryRows.replace("where l.id=:'eid'","where l.id in (:'eid','"+legacyID+"')");
+let writes=0;
+function submitDecision(actor,{isInsert,values,conditions}){
+ const args={...values,conditions:Object.fromEntries(conditions)};
+ const assigned="select :'data'::jsonb as d";
+ const create="insert into hl_reviews(listing_id,status,verified,event_revision) "+
+   "select (d->>'listing_id')::uuid,d->>'status',(d->>'verified')::boolean,(d->>'event_revision')::uuid from ("+assigned+") incoming ";
+ const update="update hl_reviews set status=d->>'status',verified=(d->>'verified')::boolean,reviewed_at=(d->>'reviewed_at')::timestamptz,"+
+   "event_revision=(d->>'event_revision')::uuid from ("+assigned+") incoming "+
+   "where listing_id=(d->'conditions'->>'listing_id')::uuid and reviewed_at=(d->'conditions'->>'reviewed_at')::timestamptz "+
+   "and status=d->'conditions'->>'status' and verified=(d->'conditions'->>'verified')::boolean ";
+ const saved=db("with result as ("+(isInsert?create:update)+"returning hl_reviews.*) select to_jsonb(result) from result;",actor,args);
+ if(saved)writes++;
+ return saved;
+}
+
 const failures=[];
 async function client(browser,user,width){
  const page=await browser.newPage({viewport:{width,height:910}});
  page.setDefaultTimeout(9000);
  await page.exposeFunction("fixture",async(method,payload)=>{
    try{
-     if(method==="rows")return {data:db(queryRows,user)};
+     if(method==="rows")return {data:db(user===moderator?modRows:queryRows,user)};
+     if(method==="review")return {data:submitDecision(user,payload)};
+     if(method==="isAdmin")return {data:db("select coalesce(jsonb_agg(user_id),'[]'::jsonb) from hl_admins where user_id=auth.uid();",user).map(user_id=>({user_id}))};
      if(method==="insert"&&user===owner)return {data:db(submit,user,payload)};
      if(method==="hl_event_action")return {data:db(rpc,user,payload)};
      throw Error("Unexpected method");
@@ -78,8 +112,9 @@ function createClient(){
    }},
    rpc:async(name,params)=>name==="hl_event_action"?window.fixture(name,params):{data:[]},
    from(table){
-     const filters=[];
+     const filters=[];let values,isInsert=false;
      const load=async()=>{
+       if(table==="hl_admins")return window.fixture("isAdmin");
        if(table!=="hl_listings")return {data:[]};
        const result=await window.fixture("rows");
        if(result.error)throw Error(result.error.message);
@@ -87,8 +122,20 @@ function createClient(){
      };
      const q={select(){return q},order(){return q},gt(){return q},limit(){return q},neq(){return q},
        eq(k,v){filters.push([k,v]);return q},
-       insert(data){if(table!=="hl_listings")throw Error("Unexpected table");return window.fixture("insert",data)},
-       async maybeSingle(){return {data:(await load()).data[0]||null}},
+       insert(data){
+         if(table==="hl_reviews"){values=data;isInsert=true;return q}
+         if(table!=="hl_listings")throw Error("Unexpected table");return window.fixture("insert",data)
+       },
+       update(data){if(table!=="hl_reviews")throw Error("Unexpected table");values=data;return q},
+       async maybeSingle(){
+         if(table==="hl_reviews"){
+           const fault=window.nextResult;window.nextResult=null;
+           if(fault==="denied")return {error:{code:"42501",message:"Access denied"}};
+           if(fault==="empty")return {data:null};
+           return window.fixture("review",{isInsert,values,conditions:filters});
+         }
+         return {data:(await load()).data[0]||null}
+       },
        then(yes,no){return load().then(yes,no)}};
      return q;
    }
@@ -116,7 +163,61 @@ async function decode(page){
    await ad.locator("#publishButton").click();await ad.locator("#postDialog").waitFor({state:"hidden"});
    assert.equal(db(queryRows,owner)[0].price,"Free");
    assert.equal(db(queryRows,buyer).length,0);
-   db("insert into hl_reviews(listing_id,status,event_revision) select id,'approved',event_revision from hl_listings where id=:'eid';");
+   assert(await ad.locator("#adminNav").isHidden());
+   await ad.locator("#accountNav").click();await button(ad,"Drafts & pending").click();
+   await ad.getByText("Waiting for review",{exact:true}).waitFor({state:"visible"});
+   const mod=await client(browser,moderator,390),other=await client(browser,moderator,1366);
+   const card=(page,title)=>page.locator("#moderationList .modrow").filter({has:page.getByRole("heading",{name:title,exact:true})});
+   const concert=card(mod,"Private concert"),existing=card(mod,"Existing public ad");
+   const old=card(other,"Private concert");
+   for(const page of [mod,other]){
+     await page.locator("#adminNav").click();
+     await button(page,"Approve for checkout").waitFor({state:"visible"});
+     assert(await page.locator("#adminDialog").evaluate(el=>el.scrollWidth<=el.clientWidth+2));
+   }
+   await existing.getByText("Approved · Published",{exact:true}).waitFor({state:"visible"});
+   assert.equal(await existing.getByRole("button",{name:/Approve/}).count(),0);
+   assert.match(await existing.innerText(),/Verified business/);
+   assert.equal(await existing.getByRole("link").getAttribute("href"),"/?listing="+legacyID);
+   await button(existing,"Unpublish Existing public ad").click();await button(existing,"Cancel").click();
+   assert.equal(writes,0);
+   const approve=button(concert,"Approve for checkout");
+   assert(await approve.evaluate(b=>{b.click();b.click();return b.disabled}));
+   await concert.getByText(/The owner can now pay/).waitFor({state:"visible"});
+   assert.equal(writes,1);
+   assert.equal(await approve.count(),0);
+   await button(old,"Approve for checkout").click();
+   await old.getByText(/This listing changed/).waitFor({state:"visible"});
+   assert.equal(writes,1);
+   assert.equal(db(queryRows,buyer).length,0);
+   await ad.evaluate(()=>window.dispatchEvent(new Event("focus")));
+   await button(ad,"Open My listings").click();
+   await button(ad,"Pay $5 and publish").waitFor({state:"visible"});
+   await ad.keyboard.press("Escape");
+   await mod.locator("#moderationFilter").selectOption("payment");
+   assert(await existing.isHidden());
+   await mod.locator("#moderationFilter").selectOption("all");
+   await button(existing,"Unpublish Existing public ad").click();
+   await button(existing,"Confirm unpublish").click();
+   await existing.getByText(/Unpublished. Visitors/).waitFor({state:"visible"});
+   assert.equal(writes,2);
+   assert.equal(db("select hl_private.hl_is_visible('"+legacyID+"')::text;"),false);
+   await mod.evaluate(()=>{window.nextResult="denied"});
+   await button(existing,"Approve and publish").click();
+   await existing.getByText(/couldn’t confirm your change/).waitFor({state:"visible"});
+   assert.equal(writes,2);
+   await mod.evaluate(()=>{window.nextResult="empty"});
+   await button(existing,"Approve and publish").click();
+   await existing.getByText(/could not be confirmed/).waitFor({state:"visible"});
+   assert.equal(writes,2);
+   await button(existing,"Approve and publish").click();
+   await existing.getByText(/This listing is now public/).waitFor({state:"visible"});
+   assert.equal(writes,3);
+   assert.equal(db("select hl_private.hl_is_visible('"+legacyID+"')::text;"),true);
+   assert.equal(await mod.evaluate(()=>window.checkoutAttempts),0);
+   await other.close();await mod.close();
+   console.log("PASS moderation, published status, duplicate click, stale review, owner refresh, payment gate, cancellation, unpublish, denied and empty writes, republish");
+
    assert.equal(db(queryRows,buyer).length,0);
    // Simulate the verified placement term entirely inside the temporary cluster.
    db("update hl_listings set visible_from=now(),visible_until=now()+interval '720 hours' where id=:'eid';");
@@ -151,4 +252,4 @@ async function decode(page){
    assert.deepEqual(failures,[]);
    console.log("PASS private browser + PostgreSQL, submit, moderation, placement gate, QR, cancellation, rebooking, ad expiry, check-in and replay protection");
  }finally{await browser.close()}
-})().catch(err=>{console.error(err.message,failures);process.exitCode=1});
+})().catch(err=>{console.error(err.stack,failures);process.exitCode=1});
