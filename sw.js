@@ -1,10 +1,22 @@
-// Only store the anonymous public homepage. Never cache auth returns, API
-// traffic, ad details, tickets, dashboard data or signed media.
-const shell="hl-public-hub-v2";
-self.addEventListener("install",e=>e.waitUntil(caches.open(shell).then(c=>c.add("/"))));
-self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("hl-public-")&&k!==shell).map(k=>caches.delete(k))))));
-self.addEventListener("fetch",e=>{
- const url=new URL(e.request.url);
- if(e.request.mode!=="navigate"||url.origin!==location.origin||url.pathname!=="/"||url.search||e.request.method!=="GET")return;
- e.respondWith(fetch(e.request).catch(async()=>await caches.match("/",{cacheName:shell})||Response.error()));
+// Anonymous public homepage only. Never persist API traffic, ticket details,
+// auth redirects, customer media or any responses personalized by cookies.
+const shell="hl-public-hub-v3";
+self.addEventListener("install",event=>event.waitUntil((async()=>{
+ const cache=await caches.open(shell);
+ const response=await fetch("/",{credentials:"omit",cache:"reload"});
+ if(!response.ok)throw Error("Public homepage unavailable");
+ await cache.put("/",response);
+})()));
+self.addEventListener("activate",event=>event.waitUntil((async()=>{
+ const keys=await caches.keys();
+ await Promise.all(keys.filter(k=>k.startsWith("hl-public-")&&k!==shell).map(k=>caches.delete(k)));
+ await self.clients.claim();
+})()));
+self.addEventListener("fetch",event=>{
+ const req=event.request,url=new URL(req.url);
+ if(req.mode!=="navigate"||url.origin!==self.location.origin||url.pathname!=="/"||url.search||req.method!=="GET")return;
+ event.respondWith((async()=>{
+   try {return await fetch(req)}
+   catch {const cache=await caches.open(shell);return (await cache.match("/"))||Response.error()}
+ })());
 });

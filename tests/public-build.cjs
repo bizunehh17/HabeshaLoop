@@ -25,15 +25,17 @@ const server=http.createServer((req,res)=>{
   await page.route("**/*",r=>new URL(r.request().url()).hostname==="localhost"?r.continue():r.abort());
   const root="http://localhost:"+server.address().port+"/";
   await page.goto(root);
-  await page.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.active,null,{timeout:15000});
+  await page.waitForFunction(()=>navigator.serviceWorker.controller?.state==="activated",null,{timeout:15000});
   await page.goto(root+"local/md/silver-spring-md/");
   assert((await page.locator("article").count())>=1);
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
   await page.unrouteAll();
+  assert(await page.evaluate(async()=>!!navigator.serviceWorker.controller&&!!await caches.match("/")));
+  const offline=await page.context().newPage();
   await page.context().setOffline(true);
-  await page.goto(root);
-  assert(await page.locator("#directoryNav").isVisible());
-  assert(await page.locator("#hubStatus").innerText().then(x=>x.includes("Offline")));
+  await offline.goto(root);
+  assert(await offline.locator("#directoryNav").isVisible());
+  assert(await offline.locator("#hubStatus").innerText().then(x=>x.includes("Offline")));
   console.log("PASS",entries.length,"directory routes, metadata, worker and offline homepage");
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close());
