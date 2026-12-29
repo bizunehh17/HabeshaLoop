@@ -21,12 +21,13 @@ const server=http.createServer((req,res)=>{
  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:["--no-sandbox"]});
  try{
-  const page=await browser.newPage({viewport:{width:360,height:810}});
+  const context=await browser.newContext({viewport:{width:360,height:810}});
+  const page=await context.newPage();
   await page.route("**/*",r=>new URL(r.request().url()).hostname==="localhost"?r.continue():r.abort());
   const root="http://localhost:"+server.address().port+"/";
-  await page.goto(root);
+  await page.goto(root,{waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>navigator.serviceWorker.controller?.state==="activated",null,{timeout:15000});
-  await page.goto(root+"local/md/silver-spring-md/");
+  await page.goto(root+"local/md/silver-spring-md/",{waitUntil:"domcontentloaded"});
   assert((await page.locator("article").count())>=1);
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
   await page.unrouteAll();
