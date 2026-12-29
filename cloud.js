@@ -741,6 +741,11 @@
    if(!modPanel.open)modPanel.showModal();
    if(reviewing.size)feedback(modNotice,"Saving decision…");else loadModeration();
  };
+ hub.init(async(op,v={})=>{
+   const result=await db.rpc("hl_hub",{op,v});
+   if(result.error)throw Error(result.error.code==="P0001"?result.error.message:"Could not complete the request. Check the fields and try again.");
+   return result.data;
+ });
  db.auth.onAuthStateChange((event)=>{setTimeout(()=>run(async()=>{await refreshSession();if(event==="PASSWORD_RECOVERY"){q("recoveryForm").hidden=false;q("accountDialog").showModal()}}),0)});
  await refreshSession();await checkoutReturn();setInterval(()=>{if(!document.hidden)sync().catch(()=>{});},480000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync().catch(()=>{});});q("postMode").hidden=false; q("publishMode").hidden=false; configurePostMode();
  }catch(e){authReady=false;updateBusy(false);status("Cloud service unavailable: "+(e.message||"please retry"));console.error("HabeshaLoop cloud initialization failed")}

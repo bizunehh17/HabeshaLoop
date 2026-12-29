@@ -33,6 +33,14 @@ export function createClient(){
      throw Error("Unexpected test request "+a);
    };
  }
+ function business({op,v}){
+    const mockProfile={id:"sample",name:"Directory fixture",country:"ET",region:"Oromia",city:"Adama",description:"Training services",category:"Education & Tutoring",phone:"+251111111111"};
+    if(op==="browse")return location.search.includes("hubtest")?[mockProfile]:[];
+    if(op==="save"){window.savedBusiness=v;return true}
+    if(op==="subscribe")window.subscribed=v.yes;
+    if(op==="mine")return {profile:window.savedBusiness?{...window.savedBusiness,status:"pending",id:"b"}:null,subscribed:!!window.subscribed};
+    return true;
+ }
  const db={auth:{onAuthStateChange(){},getSession:async()=>({data:{session:window.guest?null:{user:who}}})},
   from(table){
    let result=table==="hl_listings"?rows:table==="hl_conversations"?[
@@ -47,7 +55,7 @@ export function createClient(){
     insert(data){window.sent=data;return Promise.resolve({data:null})}};
    return api;
   },
-  rpc:async (name,values)=>({data:name==="hl_event_action"?window.eventStub(values):name==="hl_my_listing_history"?[
+  rpc:async (name,values)=>({data:name==="hl_hub"?business(values):name==="hl_event_action"?window.eventStub(values):name==="hl_my_listing_history"?[
    {listing_id:"Current",status:"paid",package:"standard",amount_cents:500,created_at:date(-1),expires_at:date(29),livemode:true},
    {listing_id:"Held",status:"partial_refund_review",package:"standard",amount_cents:500,created_at:date(-2),livemode:true},
    {listing_id:"Removed",status:"disputed",package:"standard",amount_cents:500,created_at:date(-4),livemode:false},
@@ -89,6 +97,30 @@ export function createClient(){
    const named=(text,root=page)=>root.getByRole("button",{name:text,exact:true});
    const billing=title=>el("#hlBilling .payment-box").filter({has:page.getByRole("heading",{name:title,exact:true})});
    const fits=async s=>assert(await el(s).evaluate(x=>x.scrollWidth<=x.clientWidth+2),width+" overflow "+s);
+   await page.goto("https://fixture.local/?hubtest&guest");
+   await page.waitForFunction(()=>window.HLCloud && window.HLProfiles.length===1);
+   await click("#hubStart");assert(await el("#accountDialog").isVisible());await page.keyboard.press("Escape");
+   await el("#country").selectOption("ET");await el("#regionFilter").selectOption("Oromia");
+   assert.equal(await el("#results article").count(),1);
+   await el("#results .card-actions button").first().click();
+   assert.match(await el("#hubTitle").innerText(),/Directory fixture/);await page.keyboard.press("Escape");
+   await click("#all");await el("#query").fill("እንጀራ in DC");
+   assert(await el("#results article").count()>0);
+   await click("#directoryNav");assert.equal(await el("#kind").inputValue(),"businesses");
+   await click("#marketNav");assert.equal(await el("#kind").inputValue(),"public");
+   await page.goto("https://fixture.local/?area=MD");
+   await page.waitForFunction(()=>window.HLCloud?.user);
+   assert.equal(await el("#state").inputValue(),"MD");
+   await click("#hubNav");await named("Create free profile").click();
+   for(const [key,val] of Object.entries({name:"Private profile",region:"MD",city:"Frederick",description:"Testing a private business form",phone:"+13015550100"}))await el("#hubForm [name="+key+"]").fill(val);
+   await el("#hubForm input[type=checkbox]").last().check();
+   await named("Submit profile for review").click();
+   await page.waitForFunction(()=>window.savedBusiness?.region==="MD");
+   assert.match(await el("#hubContent").innerText(),/pending/);await fits("#hubDialog");
+   await named("Subscribe for free").click();await named("Unsubscribe").click();
+   assert.equal(await page.evaluate(()=>window.subscribed),false);
+   await page.keyboard.press("Escape");assert.deepEqual(errors,[]);
+   console.log("PASS",width,"business dashboard, profile submission, newsletter, bilingual discovery, international filters and location routes");
    await page.goto("https://fixture.local/?guest");
    await page.waitForFunction(()=>window.HLCloud&&!document.getElementById("postMode").hidden);
    await fits("body");
