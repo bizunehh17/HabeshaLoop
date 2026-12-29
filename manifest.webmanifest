@@ -1,0 +1,15 @@
+{
+  "name":"HabeshaLoop",
+  "short_name":"HabeshaLoop",
+  "id":"/",
+  "display":"standalone",
+  "scope":"/",
+  "start_url":"/",
+  "theme_color":"#113c34",
+  "background_color":"#f8f8f3",
+  "icons":[
+    {"src":"/hl-192.jpg","type":"image/jpeg","sizes":"192x192"},
+    {"src":"/hl-512.jpg","type":"image/jpeg","sizes":"512x512"}
+  ],
+  "shortcuts":[{"name":"Events and tickets","url":"/?events=1"},{"name":"Businesses","url":"/?browse=businesses"}]
+}

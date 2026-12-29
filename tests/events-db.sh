@@ -9,6 +9,7 @@ trap 'pg_ctl -D "$cluster/pgdata" stop; rm -rf "$cluster"' EXIT
 sql(){ psql -d postgres -v ON_ERROR_STOP=1 "$@"; }
 sql -f tests/events-fixture.sql
 sql -f tests/events-check.sql
+sql -f tests/hub-local.sql
 # Real concurrent clients race for the final seat.
 for id in 2 3 4 5; do
  (sql -c "set role authenticated; set test.actor='10000000-0000-4000-8000-00000000000$id'; select hl_event_action('reserve','20000000-0000-4000-8000-000000000001');" > "$cluster/$id" 2>&1 || true) &

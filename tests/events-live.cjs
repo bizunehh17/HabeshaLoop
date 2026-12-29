@@ -11,8 +11,11 @@ const db="qagxvvxcbezyekmsvnep.supabase.co";
      page.setDefaultTimeout(17000);
      const errors=[];
      page.on("pageerror",error=>errors.push(error.name));
+     let directoryOK=false;
+     page.on("response",r=>{if(r.url().includes("/rest/v1/rpc/hl_hub")&&r.request().method()==="POST"&&r.ok())directoryOK=true});
      await page.route("**/*",route=>{
        const r=route.request(),u=new URL(r.url());
+       if(u.hostname===db&&u.pathname==="/rest/v1/rpc/hl_hub"&&r.method()==="POST"&&r.postDataJSON()?.op==="browse")return route.continue();
        if(!["GET","HEAD","OPTIONS"].includes(r.method()))return route.abort();
        if(!["habeshaloop.com","www.habeshaloop.com","cdn.jsdelivr.net",db,"raw.githubusercontent.com"].includes(u.hostname))return route.abort();
        return route.continue();
@@ -20,11 +23,18 @@ const db="qagxvvxcbezyekmsvnep.supabase.co";
      let deployed=false;
      for(let retry=0;retry<12&&!deployed;retry++){
        const response=await page.goto(site,{waitUntil:"domcontentloaded",timeout:30000});
-       if(response.ok()&&await page.locator("#eventsNav").isVisible()&&
+       if(response.ok()&&await page.locator("#hubStart").isVisible()&&
           await page.locator("#moderationFilter").count()===1)deployed=true;
        else await page.waitForTimeout(8000);
      }
      assert(deployed,"The updated marketplace has not arrived yet.");
+     await page.waitForFunction(()=>window.HLCloud);
+     for(let i=0;i<40&&!directoryOK;i++)await page.waitForTimeout(250);
+     assert(directoryOK,"Business directory RPC unavailable");
+     await page.locator("#hubStart").click();
+     await page.locator("#accountDialog").waitFor({state:"visible"});await page.keyboard.press("Escape");
+     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+     console.log("PASS live business hub, profile privacy and responsive homepage",width);
      const status=page.waitForResponse(r=>{
        const u=new URL(r.url());
        return u.hostname===db&&r.request().method()==="GET"&&u.pathname==="/rest/v1/hl_listings"&&u.searchParams.get("category")==="eq.Events";

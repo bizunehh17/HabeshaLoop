@@ -85,6 +85,7 @@ export function createClient(){
      const u=new URL(route.request().url());
      const reply=(body,contentType="text/javascript")=>route.fulfill({status:200,contentType,body,headers:{"Access-Control-Allow-Origin":"*"}});
      if(u.host==="fixture.local"&&u.pathname==="/")return reply(html,"text/html");
+     if(u.host==="fixture.local"&&u.pathname==="/habeshaloop-share.jpg")return reply(fs.readFileSync("public/habeshaloop-share.jpg"),"image/jpeg");
      if(u.host==="fixture.local"&&["/cloud.js","/cloud-config.js"].includes(u.pathname))return reply(fs.readFileSync("."+u.pathname,"utf8"));
      if(u.pathname.includes("/qrcode-generator@1.4.4/"))return reply(fs.readFileSync(require.resolve("qrcode-generator"),"utf8")+"\nexport default qrcode;");
      if(u.host==="cdn.jsdelivr.net")return reply(mock);
